@@ -7,6 +7,16 @@ import {
   type UserProfile,
 } from './pages/connection.js'
 import {
+  buildPageButtons,
+  buildPageCards,
+  buildPagePrivateReply,
+  buildPageQuickReplies,
+  type PageButtonsInput,
+  type PageCardsInput,
+  type PagePrivateReplyInput,
+  type PageQuickRepliesInput,
+} from './pages/interactive.js'
+import {
   buildPageAttachment,
   buildPageReaction,
   buildPageText,
@@ -20,6 +30,16 @@ import {
 import { parsePageWebhook } from './pages/webhook.js'
 
 export * from './pages/connection.js'
+export {
+  type PageButton,
+  type PageButtonsInput,
+  type PageCard,
+  type PageCardsInput,
+  type PagePrivateReplyInput,
+  type PageQuickRepliesInput,
+  type PageQuickReply,
+  sendPagePrivateReply as sendPrivateReply,
+} from './pages/interactive.js'
 export {
   buildSenderAction,
   type MessageTag,
@@ -56,6 +76,22 @@ export function buildText(input: PageTextInput): Json {
 
 export function buildAttachment(input: PageAttachmentInput): Json {
   return buildPageAttachment(input)
+}
+
+export function buildQuickReplies(input: PageQuickRepliesInput): Json {
+  return buildPageQuickReplies(CHANNEL, input)
+}
+
+export function buildButtons(input: PageButtonsInput): Json {
+  return buildPageButtons(CHANNEL, input)
+}
+
+export function buildCards(input: PageCardsInput): Json {
+  return buildPageCards(CHANNEL, input)
+}
+
+export function buildPrivateReply(input: PagePrivateReplyInput): Json {
+  return buildPagePrivateReply(CHANNEL, input)
 }
 
 export function buildReaction(input: PageReactionInput): Json | null {
