@@ -230,6 +230,10 @@ await instagram.sendPrivateReply(
 replies and the call button exist on Messenger only, and throw on Instagram. These builders
 follow Meta's documentation and were not used in production yet.
 
+A comment arrives as a `comment` event. Pages send it in the `feed` field, which
+`subscribePageToApp` accepts; Instagram sends `comments` and `live_comments`, turned on in the app
+dashboard only. Skip the ones with `comment.own`, or you will answer yourself.
+
 ## window
 
 The 24 hour customer service window and the 7 day human agent window.

@@ -386,6 +386,31 @@ describe.skipIf(databaseUrl === null)('Page login for Instagram and Messenger', 
       },
     )
 
+    it('asks for comments only when they are turned on', async () => {
+      const fields = async (channel: 'messenger' | 'instagram') => {
+        h.graph.calls.length = 0
+        await choose(await selectionFor(channel), [PAGE_ID])
+        const [call] = h.graph.callsTo(`${PAGE_ID}/subscribed_apps`)
+        return call?.url.searchParams.get('subscribed_fields')?.split(',')
+      }
+      const scopes = async (channel: string) => {
+        const { url } = (await h.api('POST', '/connections/pages/login', { channel })).json()
+        return new URL(url).searchParams.get('scope')
+      }
+      expect(await fields('messenger')).not.toContain('feed')
+      expect(await scopes('instagram')).not.toContain('instagram_manage_comments')
+      h.ctx.env.PAGE_COMMENTS = true
+      try {
+        expect(await fields('messenger')).toContain('feed')
+        // The same Page serves both, and the last call replaces the list.
+        expect(await fields('instagram')).toContain('feed')
+        expect(await scopes('instagram')).toContain('instagram_manage_comments')
+        expect(await scopes('messenger')).not.toContain('instagram_manage_comments')
+      } finally {
+        h.ctx.env.PAGE_COMMENTS = false
+      }
+    })
+
     it('keeps the selection for another try when Meta refuses one of the Pages', async () => {
       h.graph.on('POST', `${OTHER_PAGE}/subscribed_apps`, () => graphError(200))
       const id = await selectionFor('messenger')

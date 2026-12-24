@@ -1,6 +1,7 @@
 import cors from '@fastify/cors'
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify'
 import type { AppContext } from './context.ts'
+import { commentRoutes } from './routes/comments.ts'
 import { complianceRoutes } from './routes/compliance.ts'
 import { connectionRoutes } from './routes/connections.ts'
 import { messageRoutes } from './routes/messages.ts'
@@ -47,6 +48,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     await connectionRoutes(scope, ctx)
     await pageRoutes(scope, ctx)
     await messageRoutes(scope, ctx)
+    await commentRoutes(scope, ctx)
   })
 
   return app

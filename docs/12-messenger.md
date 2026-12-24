@@ -177,7 +177,30 @@ No Messenger também dá para responder a um post de visitante, com `post_id` no
 
 > **Da documentação.** Fontes: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) e [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). No Instagram, a página pede também a permissão `instagram_manage_comments` ([capítulo 05](05-permissoes.md)). Não temos prova em produção.
 
-No kit, `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia. O aviso de comentário novo não vem em `messaging[]`, e sim em `changes[]`, nos campos `feed` (Página) e `comments` (Instagram). O kit não assina esses campos por padrão. Para o `feed`, chame `subscribePageToApp` com `{ allowUnlisted: true }`, porque ele não está na lista de campos de mensagem que o kit conhece. O `comments` se assina no painel do app, no produto Instagram (não testamos). O kit entrega o que chegar como evento `unknown`, com o conteúdo cru: tire o ID do comentário dali.
+**Como o comentário chega.** Não vem em `messaging[]`, e sim em `changes[]`, e cada canal se assina de um jeito:
+
+| | Página | Instagram |
+|---|---|---|
+| Campo | `feed`, com `item` igual a `comment` | `comments` e, nas transmissões, `live_comments` |
+| Onde assina | `POST /ID_DA_PAGINA/subscribed_apps`, e também no painel | Só no painel do app. A Meta não aceita esses campos em `subscribed_apps` |
+| O que mais vem junto | Posts, curtidas, reações e compartilhamentos | Nada |
+| Edição e remoção | Sim, em `verb` | Não documentadas |
+| Hora do comentário | `created_time` | Não vem. Use o `time` da entrega |
+| Permissão além das de mensagem | Nenhuma, pela página de resposta privada | `instagram_manage_comments` |
+
+> **Da documentação.** Campos lidos em dezembro de 2026: [`feed`](https://developers.facebook.com/docs/graph-api/webhooks/reference/page/), [exemplos do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/examples), [permissões do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields) e [`subscribed_apps`](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). A Meta não publica um exemplo de comentário no `feed`, nem diz como vem o comentário da própria Página, nem quais erros devolve para comentário já respondido ou vencido. Confira os três com a sua Página antes de ir para produção.
+
+**O que este kit faz.** No `core`, `parseWebhook` devolve o comentário como evento `comment`, com `own` ligado quando quem escreveu foi a própria Página ou conta. `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia.
+
+No servidor de exemplo, o caminho de comentário a conversa é este:
+
+1. `PAGE_COMMENTS=true` assina `feed` nas Páginas do Messenger e pede `instagram_manage_comments` no login do Instagram. Com Configuração (`config_id`), a permissão se marca nela. Quem já estava conectado precisa conectar de novo.
+2. O comentário vai para a tabela `comments`. Edição atualiza o texto e remoção apaga o texto e o nome, em qualquer ordem de chegada. Nenhuma conversa é criada ainda.
+3. `POST /comments/ID/private-reply`, com `{ "text": "..." }`, põe a resposta na fila. O `ID` é o da tabela. Comentário próprio, removido ou com mais de 7 dias é recusado antes de chamar a Meta, e só cabe uma resposta por comentário. Se ela falhar, dá para tentar de novo.
+4. A Meta responde com o ID da pessoa (`recipient_id`). É aí que nasce a conversa, com o nome que veio no comentário, porque no Instagram o perfil de quem só comentou não pode ser consultado.
+5. A janela de 24 horas continua fechada até a pessoa responder.
+
+O servidor não responde sozinho a comentário nenhum: quem decide é quem chama a rota.
 
 ### Mídia por URL
 

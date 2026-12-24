@@ -86,6 +86,7 @@ Behind `Authorization: Bearer $API_KEY`, with CORS limited to `WEB_ORIGIN`:
 | `POST /connections/:id/check` | Asks Meta whether a blocked connection can send again. A number that lost its registration is registered here. Answers `{ status, statusReason }` |
 | `DELETE /connections/:id` | Disconnects. Removes the app subscription when no other connection uses the same Page or WABA |
 | `POST /messages` | Queues a send. Needs an `Idempotency-Key` header. 202 when queued, 200 with `replayed: true` for a repeated key, 409 for a key reused with another body or a connection that cannot send, 422 when the 24 hour window refuses it |
+| `POST /comments/:id/private-reply` | Body `{ text }`, where `:id` is the one of the `comments` table. Queues the private reply to a comment. 202 when queued, 200 with `replayed: true` for the same text again, 409 `already_replied`, 422 `own_comment`, `comment_deleted` or `comment_too_old` |
 | `GET /messages/:id` | Status of a message |
 | `POST /admin/tokens/refresh` | Runs the token refresh job now |
 
@@ -181,6 +182,10 @@ The decisions behind it:
 - **A message does not wait for a name.** Instagram and Messenger webhooks bring only an id. A
   job asks for the names every 15 seconds, and gives up after 4 failures until the account is
   connected again.
+- **A comment becomes a conversation when it is answered.** With `PAGE_COMMENTS=true` comments are
+  stored apart, and nothing answers them by itself. Meta takes one private reply per comment, so
+  the comment itself is the idempotency key. The answer of Meta brings the id of the person, and
+  only then there is a conversation, still outside the 24 hour window until they write.
 - **A refusal about the account stops the account.** Billing, a lost registration or a
   restriction would refuse the next message too, so the connection turns `blocked` and
   `POST /messages` answers 409 `connection_blocked`. Webhooks are still stored. With a billing
@@ -216,6 +221,7 @@ The decisions behind it:
 | `queue_lanes` | The per conversation lock of both queues |
 | `conversations` | Contact, name and `last_inbound_at`, the start of the 24 hour window |
 | `messages` | Inbound and outbound messages with the delivery status |
+| `comments` | Comments on posts, with the private reply each one got |
 | `pending_statuses` | Receipts, deletions, edits and reactions that arrived before their message |
 | `deletion_requests` | Confirmation codes of data deletion requests |
 
@@ -266,7 +272,8 @@ refuses a database whose name does not contain `test`.
   hide it, opens another conversation.
 - Reactions and edits inside the imported history. Coexistence as a whole follows the
   documentation and was not tried with a real phone yet.
-- Private replies to comments. The core builds them, but `POST /messages` does not accept them.
+- Public replies to comments, hiding and removing them. Only the private reply is here.
+- Dropping what else `feed` brings. Posts, likes and shares stay in the inbox until the cleanup.
 - Media download and storage, templates management, contact pictures. The
   core has the functions; the inbox handler has the place to call them.
 - Rate limiting, metrics and alerting. A `dead` job is a row to look at, nothing pages you.

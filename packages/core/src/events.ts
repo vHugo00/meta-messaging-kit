@@ -206,6 +206,29 @@ export interface PostbackEvent extends EventBase<'postback'> {
   postback: { title: string | null; payload: string | null; referral: Referral | null }
 }
 
+/** Someone commented on a post of the Page or of the Instagram account. Not a message yet. */
+export interface CommentEvent extends EventBase<'comment'> {
+  comment: {
+    /** What a private reply answers. */
+    id: string
+    /** Only Messenger reports edits and removals. */
+    action: 'added' | 'edited' | 'removed'
+    /** On Facebook a first level comment has the post as its parent. */
+    parentId: string | null
+    /** The post, or the media on Instagram. */
+    postId: string | null
+    /** `null` in a removal, or when the comment has only a picture. */
+    text: string | null
+    /** Written by the Page or by the account itself: never answer it. */
+    own: boolean
+    /** Instagram Live. A private reply works only during the broadcast. */
+    live: boolean
+    adId: string | null
+    /** Epoch milliseconds. Instagram does not send it, so it is the time of the webhook. */
+    createdAt: number | null
+  }
+}
+
 export interface ReferralEvent extends EventBase<'referral'> {
   referral: Referral
 }
@@ -326,6 +349,7 @@ export type MessagingEvent =
   | DeletedEvent
   | EditedEvent
   | PostbackEvent
+  | CommentEvent
   | ReferralEvent
   | IdentityChangeEvent
   | TemplateUpdateEvent

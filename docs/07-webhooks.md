@@ -131,6 +131,7 @@ No ativo: `POST /ID_DA_PAGINA/subscribed_apps` com a lista em `subscribed_fields
 | `messaging_optins` | Aceite de receber mensagens | Sim |
 | `messaging_referrals` | Origem (anúncio, link) | Tratávamos o evento, mas a assinatura da Página não o pedia |
 | `message_echoes` | Mensagens enviadas pela própria Página | Não assinamos |
+| `feed` | Comentários, e também posts, curtidas e reações ([capítulo 12](12-messenger.md)) | Não assinamos |
 | `messaging_handovers` | Troca de controle entre apps | Não assinamos |
 | `standby` | Mensagens de uma conversa que está com outro app, por exemplo o agente de IA da Meta ([capítulo 12](12-messenger.md)) | Não assinamos |
 
@@ -147,6 +148,8 @@ No ativo: o mesmo `POST /ID_DA_PAGINA/subscribed_apps`, na Página ligada à con
 | `message_reactions` | Reação |
 | `messaging_postbacks` | Clique em botão |
 | `messaging_referrals` | Origem (anúncio, link) |
+
+Comentário (`comments`, `live_comments`) não entra nessa lista: assina-se só no painel ([capítulo 12](12-messenger.md)).
 
 **Cuidado com os nomes.** Na tela de webhooks do produto Instagram, em maio de 2026, os campos ativos apareciam com outra grafia: `messaging_seen`, `messaging_referral` (no singular) e `message_edit`. Na chamada `subscribed_apps` da Página, os nomes válidos são os da tabela. Não copie de uma tela para a outra.
 
@@ -261,7 +264,7 @@ O sistema de origem não ordenava por conversa: eventos do mesmo lote rodavam em
 - **Edição e reação que chegam antes da mensagem.** `applyChange`, no mesmo arquivo, guarda as duas em `pending_statuses`, também por 8 dias. A edição troca o texto (ou a legenda) e preenche `messages.edited_at`. Uma edição mais antiga que chega atrasada não desfaz a mais nova, e nenhuma traz de volta uma mensagem apagada.
 - **Eco que chega antes da resposta do envio.** O eco grava uma linha própria. Quando o envio é registrado, `recordSent`, em [`packages/server/src/outbox/sender.ts`](../packages/server/src/outbox/sender.ts), apaga essa linha duplicada e mantém a do envio, com o que a outra já tinha: estado, hora, reação, edição e exclusão.
 - **Leitura vale para trás.** No Instagram e no Messenger, um recibo de leitura cobre tudo o que foi enviado antes. A confirmação de entrega do Messenger que vem sem os IDs funciona igual. A conversa guarda até onde foi lida e entregue (colunas `read_until` e `delivered_until`), então uma mensagem registrada depois do recibo também muda de estado. A comparação usa a hora da Meta, que chega no eco: até lá, a mensagem enviada fica com a hora da resposta do envio. Se o eco não vier, ela fica com essa hora para sempre. No Instagram isso não atrapalha: o recibo de leitura de lá diz qual mensagem foi lida.
-- **Tratadores.** `handleInboxEvent`, em [`packages/server/src/inbox/handlers.ts`](../packages/server/src/inbox/handlers.ts), trata mensagem (também a que a API não entrega), clique em botão, eco, status, leitura, entrega, reação, mensagem editada ou apagada, histórico e contatos da coexistência e `account_update`. Os outros tipos (atualização de template e de número, por exemplo) ficam gravados na `inbox` e são encerrados sem efeito: é ali que você liga o seu tratamento.
+- **Tratadores.** `handleInboxEvent`, em [`packages/server/src/inbox/handlers.ts`](../packages/server/src/inbox/handlers.ts), trata mensagem (também a que a API não entrega), clique em botão, eco, status, leitura, entrega, reação, mensagem editada ou apagada, comentário, histórico e contatos da coexistência e `account_update`. Os outros tipos (atualização de template e de número, por exemplo) ficam gravados na `inbox` e são encerrados sem efeito: é ali que você liga o seu tratamento.
 
 ## O trabalhador
 

@@ -19,6 +19,12 @@ export const INSTAGRAM_SCOPES = [
   'instagram_manage_messages',
 ] as const
 
+/**
+ * Needed besides `INSTAGRAM_SCOPES` to receive comments and answer them in private. The webhook
+ * (`comments`, `live_comments`) is turned on in the app dashboard: `subscribed_apps` refuses it.
+ */
+export const INSTAGRAM_COMMENT_SCOPES = ['instagram_manage_comments'] as const
+
 export interface InstagramAccount {
   id: string
   username: string | null
@@ -218,7 +224,7 @@ export async function getLinkedInstagramAccount(
   return toInstagram(raw.instagram_business_account)
 }
 
-/** Messaging related fields `subscribed_apps` accepts on a Page. */
+/** Fields `subscribed_apps` accepts on a Page: the messaging ones, and `feed` for comments. */
 export const PAGE_SUBSCRIPTION_FIELDS = [
   'messages',
   'messaging_postbacks',
@@ -237,6 +243,7 @@ export const PAGE_SUBSCRIPTION_FIELDS = [
   'messaging_feedback',
   'business_integrity',
   'standby',
+  'feed',
 ] as const
 
 // Names that look right and do not exist, with the real one.
@@ -282,7 +289,7 @@ export function invalidSubscriptionFields(
 }
 
 export interface SubscribeOptions {
-  /** Let through names this library does not list (for example `feed`). Known wrong names are still refused. */
+  /** Let through names this library does not list (for example `mention`). Known wrong names are still refused. */
   allowUnlisted?: boolean | undefined
 }
 
