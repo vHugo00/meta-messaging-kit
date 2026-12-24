@@ -203,6 +203,7 @@ export async function handleInboxEvent(ctx: AppContext, job: Job): Promise<Commi
         await lockMessages(tx, job, [event.reaction.messageId])
         await applyChange(tx, {
           ...messageRef(job, event.reaction.messageId),
+          connectionId: job.connectionId,
           kind: 'reaction',
           value: event.reaction.emoji,
           at: eventDate(event),
@@ -216,6 +217,7 @@ export async function handleInboxEvent(ctx: AppContext, job: Job): Promise<Commi
         await lockMessages(tx, job, [messageId])
         await applyChange(tx, {
           ...messageRef(job, messageId),
+          connectionId: job.connectionId,
           kind: 'edited',
           value: text,
           at: eventDate(event),

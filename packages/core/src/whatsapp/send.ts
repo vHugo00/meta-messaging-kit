@@ -213,6 +213,8 @@ function assertUnique(what: string, ids: readonly string[]): void {
 
 function optionalParts(header: string | undefined, footer: string | undefined): Json {
   const parts: Json = {}
+  if (header) assertLength('header', header, 60)
+  if (footer) assertLength('footer', footer, 60)
   if (header) parts.header = { type: 'text', text: header }
   if (footer) parts.footer = { text: footer }
   return parts
@@ -324,6 +326,7 @@ export interface CtaUrlInput {
 export function buildCtaUrl(input: CtaUrlInput): Json {
   assertLength('text with a button', input.body, 1024)
   assertLength('button title', input.displayText, 20)
+  if (!/^https?:\/\//i.test(input.url)) throw new TypeError('WhatsApp button url must be http(s)')
   return {
     ...envelope(input.to),
     type: 'interactive',

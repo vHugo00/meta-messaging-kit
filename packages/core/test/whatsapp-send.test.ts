@@ -277,6 +277,14 @@ describe('reaction, interactive and read receipts', () => {
     ['an id twice', { body: 'x', buttons: [1, 2].map((n) => ({ id: 'a', title: `${n}` })) }],
     ['a title twice', { body: 'x', buttons: ['a', 'b'].map((id) => ({ id, title: 'Yes' })) }],
     ['an id above 256', { body: 'x', buttons: [{ id: 'x'.repeat(257), title: 'Yes' }] }],
+    [
+      'a header above 60',
+      { body: 'x', header: 'x'.repeat(61), buttons: [{ id: 'a', title: 'A' }] },
+    ],
+    [
+      'a footer above 60',
+      { body: 'x', footer: 'x'.repeat(61), buttons: [{ id: 'a', title: 'A' }] },
+    ],
     ['a text above 1024', { body: 'x'.repeat(1025), buttons: [{ id: 'a', title: 'Yes' }] }],
   ])('refuses buttons with %s', (_what, input) => {
     expect(() => buildButtons({ to, ...input })).toThrow(TypeError)
@@ -307,6 +315,11 @@ describe('reaction, interactive and read receipts', () => {
         TypeError,
       )
     }
+  })
+
+  it('refuses a URL button that does not open a page', () => {
+    const button = { to, body: 'x', displayText: 'Open', url: 'javascript:1' }
+    expect(() => buildCtaUrl(button)).toThrow(TypeError)
   })
 
   it('builds a list and a URL button', () => {

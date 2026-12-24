@@ -442,6 +442,21 @@ describe.skipIf(databaseUrl === null)('receipts', () => {
       expect(await stored()).toEqual([{ text: null, edited: false, reaction: null }])
     })
 
+    it('keeps no text of a message deleted before it was stored', async () => {
+      const deletion = {
+        ...fromPerson('messenger', at),
+        message: { mid: 'm_EDITED', is_deleted: true },
+      }
+      await receive('messenger', edit('My password', 1))
+      await receive('messenger', deletion)
+      await receive('messenger', edit('My password again', 2))
+      expect(await h.sql`select status, value from pending_statuses`).toEqual([
+        { status: 'deleted', value: null },
+      ])
+      await receive('messenger', original)
+      expect(await stored()).toEqual([{ text: null, edited: false, reaction: null }])
+    })
+
     it('keeps the edit made while the send was not recorded yet', async () => {
       const [page] = await h.sql<{ id: string }[]>`select id from connections`
       h.graph.on('POST', 'me/messages', async () => {

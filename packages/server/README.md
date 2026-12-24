@@ -117,8 +117,9 @@ refused with 422 `not_supported`, and what is above its limits with 400 `invalid
 
 One request can become several messages. On Instagram and Messenger a text above the limit goes
 in pieces, and a caption goes as a text after the file, as it does for audio on WhatsApp. The
-answer has the first one, and all of them in `parts`. They leave in order, and when one is
-refused the next ones fail with `earlier_part_failed`.
+answer has the first one, and all of them in `parts`. They leave in order, and when Meta
+does not take one the next ones fail with `earlier_part_failed`. A refusal that comes later, by
+webhook, does not hold the rest.
 
 On Instagram and Messenger, `"humanAgent": true` sends with the `HUMAN_AGENT` tag, for a person answering
 between 24 hours and 7 days after the last customer message.

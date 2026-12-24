@@ -148,6 +148,7 @@ export async function eraseMessage(tx: Tx, message: MessageRef): Promise<void> {
 
 /** News about what a message says or got, not about its delivery. */
 export interface MessageChange extends MessageRef {
+  connectionId: string
   kind: 'edited' | 'reaction'
   /** The new text, or the emoji. `null` when the reaction was taken back. */
   value: string | null
@@ -156,28 +157,35 @@ export interface MessageChange extends MessageRef {
 
 /** Applies an edit or a reaction, or sets it aside when its message is not stored yet. */
 export async function applyChange(tx: Tx, change: MessageChange): Promise<void> {
+  if (await changeMessage(tx, change)) return
+  await tx`
+    insert into pending_statuses
+      (account_id, connection_id, channel, external_id, status, value, occurred_at)
+    select ${change.accountId}, ${change.connectionId}, ${change.channel}, ${change.externalId},
+           ${change.kind}, ${change.value}, ${change.at}
+    where not exists (
+      select 1 from pending_statuses
+      where account_id = ${change.accountId} and channel = ${change.channel}
+        and external_id = ${change.externalId} and status = 'deleted'
+    )`
+}
+
+/** Answers `false` when the message is not stored. */
+async function changeMessage(
+  tx: Tx,
+  change: Omit<MessageChange, 'connectionId'>,
+): Promise<boolean> {
   const [message] = await tx<{ id: string }[]>`
     select id from messages
     where account_id = ${change.accountId} and channel = ${change.channel}
       and external_id = ${change.externalId}
     for update`
-  if (!message) {
-    await tx`
-      insert into pending_statuses (account_id, channel, external_id, status, value, occurred_at)
-      select ${change.accountId}, ${change.channel}, ${change.externalId}, ${change.kind},
-             ${change.value}, ${change.at}
-      where not exists (
-        select 1 from pending_statuses
-        where account_id = ${change.accountId} and channel = ${change.channel}
-          and external_id = ${change.externalId} and status = 'deleted'
-      )`
-    return
-  }
+  if (!message) return false
   if (change.kind === 'reaction') {
     await tx`
       update messages set reaction = ${change.value}, updated_at = now()
       where id = ${message.id} and account_id = ${change.accountId}`
-    return
+    return true
   }
   // What a person edits is the text, or the caption of a file. Anything else stays as it was.
   await tx`
@@ -191,6 +199,7 @@ export async function applyChange(tx: Tx, change: MessageChange): Promise<void> 
     where id = ${message.id} and account_id = ${change.accountId} and deleted_at is null
       and (edited_at is null or edited_at <= ${change.at})
       and content #>> '{content,type}' in ('text', 'image', 'video', 'document')`
+  return true
 }
 
 export interface Watermark {
@@ -247,7 +256,7 @@ export async function applyEarlyReceipts(tx: Tx, message: MessageRef): Promise<v
   for (const { status, error_code: errorCode, value, occurred_at: at } of held) {
     if (status === 'deleted') await eraseMessage(tx, message)
     else if (status === 'edited' || status === 'reaction')
-      await applyChange(tx, { ...message, kind: status, value, at: at ?? new Date() })
+      await changeMessage(tx, { ...message, kind: status, value, at: at ?? new Date() })
     else await applyState(tx, { ...message, state: status, errorCode })
   }
   await tx`

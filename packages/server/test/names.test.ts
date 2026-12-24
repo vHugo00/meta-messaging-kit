@@ -29,7 +29,10 @@ describe.skipIf(databaseUrl === null)('names of the contacts', () => {
   })
 
   const people = () => h.sql`select contact_name, contact_username from conversations`
-  const makeDue = () => h.sql`update conversations set name_next_attempt_at = now()`
+  const makeDue = () =>
+    h.sql`
+      update conversations set name_next_attempt_at = now()
+      where name_next_attempt_at is not null`
 
   async function writesOnMessenger(): Promise<void> {
     await h.addConnection({
@@ -99,6 +102,13 @@ describe.skipIf(databaseUrl === null)('names of the contacts', () => {
     })
     h.graph.on('GET', PERSON, { first_name: 'Maria', last_name: 'Example' })
     expect(await lookupNames(h.ctx)).toBe(1)
+  })
+
+  it('does not use a token that Meta already refused', async () => {
+    await writesOnMessenger()
+    await h.sql`update connections set status = 'needs_reauth'`
+    expect(await lookupNames(h.ctx)).toBe(0)
+    expect(h.graph.calls).toHaveLength(0)
   })
 
   it('leaves alone WhatsApp, which sends the name, and connections that are over', async () => {

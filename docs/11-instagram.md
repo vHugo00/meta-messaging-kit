@@ -187,6 +187,8 @@ Cuidados:
 
 **O que este kit faz.** O leitor é `parsePageWebhook`, em [`packages/core/src/pages/webhook.ts`](../packages/core/src/pages/webhook.ts), o mesmo para Instagram e Messenger. Ele lê todos os anexos, aceita `timestamp` em segundos ou milissegundos e nunca lança erro: o que não reconhece volta como evento `unknown` ou `unsupported`, com o conteúdo cru. O servidor de exemplo grava a referência do anexo como veio. Ele não baixa nem guarda o arquivo, então a URL expira ([capítulo 17](17-checklist-de-producao.md)).
 
+**Mensagem editada.** O kit só recebe edição no Messenger e na coexistência do WhatsApp. O Instagram não tem esse aviso na lista de webhooks da documentação, então o texto gravado fica como chegou.
+
 ### Nome e foto de quem escreveu
 
 ```

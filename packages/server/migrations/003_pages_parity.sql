@@ -13,11 +13,17 @@ alter table pending_statuses add constraint pending_statuses_status_check
   check (status in ('sent', 'delivered', 'read', 'failed', 'deleted', 'edited', 'reaction'));
 alter table pending_statuses add column value text;
 alter table pending_statuses add column occurred_at timestamptz;
+-- An edit holds what someone wrote, so it has to go when the connection is deleted.
+alter table pending_statuses add column connection_id uuid
+  references connections (id) on delete cascade;
+create index pending_statuses_connection on pending_statuses (connection_id)
+  where connection_id is not null;
 
--- Instagram and Messenger webhooks bring only an id: the name is asked for later.
+-- Instagram and Messenger webhooks bring only an id: the name is asked for later. Null in
+-- `name_next_attempt_at` means nobody asks again.
 alter table conversations add column contact_username text;
 alter table conversations add column name_attempts integer not null default 0;
-alter table conversations add column name_next_attempt_at timestamptz not null default now();
+alter table conversations add column name_next_attempt_at timestamptz default now();
 
 create index conversations_without_name on conversations (account_id, name_next_attempt_at)
-  where contact_name is null and channel <> 'whatsapp';
+  where contact_name is null and channel <> 'whatsapp' and name_next_attempt_at is not null;

@@ -1,10 +1,9 @@
 import { type Channel, instagram, messenger } from '@meta-messaging-kit/core'
 import { type AppContext, graphClient, tokenContext } from '../context.ts'
-import { LIVE_STATUSES } from './state.ts'
 
 const BATCH = 20
-/** Waits after each failure. After the last one nobody asks again. */
-const RETRY_MINUTES = [5, 60, 24 * 60, 7 * 24 * 60]
+/** Waits after each failure. The one after the last wait is final: there is no next attempt. */
+const RETRY_MINUTES = [5, 60, 24 * 60]
 
 interface Nameless {
   id: string
@@ -31,8 +30,7 @@ export async function lookupNames(ctx: AppContext): Promise<number> {
       select p.id from conversations p join connections owner on owner.id = p.connection_id
       where p.account_id = ${ctx.accountId} and p.contact_name is null
         and p.channel <> 'whatsapp' and p.name_next_attempt_at <= now()
-        and p.name_attempts < ${RETRY_MINUTES.length}
-        and owner.status = any(${LIVE_STATUSES}::text[]) and owner.encrypted_token is not null
+        and owner.status in ('active', 'blocked') and owner.encrypted_token is not null
       order by p.name_next_attempt_at
       limit ${BATCH}
       for update of p skip locked
