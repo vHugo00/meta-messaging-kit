@@ -434,6 +434,61 @@ h2 {
   stroke: var(--control-edge);
 }
 
+/* Where the number is used. Each answer is a button, because it opens the Facebook window. */
+
+.homes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-top: 1.25rem;
+  border: 0;
+}
+
+.homes-title {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  font-weight: 500;
+}
+
+.homes-note {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-title {
+  font-weight: 500;
+}
+
+.home-text {
+  color: var(--soft);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home:hover {
+    background: var(--accent-wash);
+    border-color: var(--accent-edge);
+  }
+}
+
 /* Page picker: choosing a Page draws the line up to it. */
 
 .options {
@@ -505,6 +560,7 @@ h2 {
   }
 
   .channel-top,
+  .homes,
   .row {
     grid-template-columns: minmax(0, 1fr);
   }

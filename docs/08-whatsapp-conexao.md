@@ -94,7 +94,7 @@ Sem o código não há token: para a Meta o cadastro terminou, e do seu lado nad
 **O que este kit faz.** No pacote `web`:
 
 - `watchFacebookSdk`, em [`packages/web/src/lib/fbSdk.ts`](../packages/web/src/lib/fbSdk.ts), carrega o SDK quando a página abre e libera o botão depois do `fbAsyncInit`. Se o arquivo é bloqueado, ou passam 8 segundos, a tela diz o motivo.
-- `runEmbeddedSignup`, em [`packages/web/src/lib/signup.ts`](../packages/web/src/lib/signup.ts), abre a janela direto do clique e junta os dois retornos, em qualquer ordem. Ela usa `extras: { setup: {} }`, ou seja, a versão 4 sem oferecer a coexistência. Os dois casos acima têm saída: o botão `Cancel` fica na tela enquanto a janela está aberta, e quem fecha no X da última tela recebe a instrução de voltar e concluir.
+- `runEmbeddedSignup`, em [`packages/web/src/lib/signup.ts`](../packages/web/src/lib/signup.ts), abre a janela direto do clique e junta os dois retornos, em qualquer ordem. Antes de abrir, a tela pergunta onde o número vai ser usado: no celular e no sistema, ou só no sistema. A resposta escolhe o `extras` da tabela, sempre na versão 4. Os dois casos acima têm saída: o botão `Cancel` fica na tela enquanto a janela está aberta, e quem fecha no X da última tela recebe a instrução de voltar e concluir.
 - `parseSignupMessage`, em [`packages/web/src/lib/embeddedSignup.ts`](../packages/web/src/lib/embeddedSignup.ts), lê o evento `message`. Ele confere a origem antes de olhar o conteúdo e aceita qualquer evento que comece com `FINISH`, porque os nomes mudaram entre versões.
 
 A tela que usa os três é [`packages/web/src/App.tsx`](../packages/web/src/App.tsx). Onde ela difere do relato acima:
@@ -207,18 +207,33 @@ Depois, a mesma chamada com `"sync_type": "history"`.
 
 Regras que encontramos:
 
-1. Cada tipo só pode ser pedido **uma vez**, e só nas primeiras 24 horas depois da conexão.
-2. Os tratadores dos webhooks `smb_app_state_sync` e `history` precisam estar no ar **antes** do pedido. O que chega e não é guardado não volta.
-3. O cliente pode recusar o compartilhamento do histórico na janela. A chamada devolve o erro `2593109`. Não é falha sua: siga sem histórico.
+1. Cada tipo só pode ser pedido **uma vez**, e só nas primeiras 24 horas depois da conexão. Para pedir de novo, o cliente desliga no app e refaz o cadastro.
+2. Os campos `history` e `smb_app_state_sync` precisam estar ligados no painel do app ([capítulo 07](07-webhooks.md)), a conexão precisa estar gravada e os tratadores dos webhooks `smb_app_state_sync` e `history` precisam estar no ar, tudo **antes** do pedido. O que chega e não é guardado não volta.
+3. O cliente pode recusar o compartilhamento do histórico na janela. O erro `2593109` chega pelo webhook `history`, porque a resposta da chamada só diz que o pedido foi aceito. Não é falha sua: siga sem histórico.
 4. O histórico pode trazer até 180 dias, em fases. Cortamos em 60 dias para não inundar a caixa de entrada.
 
 > **Da documentação.** Na sincronização de contatos, o telefone falta quando a pessoa o esconde atrás de um nome de usuário. Identifique o contato pelo `user_id`, que vem sempre ([referência](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/smb_app_state_sync)).
 
-No kit, a chamada é `requestBusinessAppSync` e a opção `requestHistory` de `completeEmbeddedSignup`, desligada por padrão. O servidor de exemplo não pede a sincronização e não tem tratador para `history` nem para `smb_app_state_sync`: os eventos seriam gravados na `inbox` e encerrados sem importar nada. Não ligue `requestHistory` antes de escrever esses tratadores, porque o pedido só pode ser feito uma vez.
+> **Da documentação.** Como o histórico chega ([referência](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/history)):
+>
+> - Em pedaços, que podem vir fora de ordem. `progress` igual a 100 quer dizer que acabou. Fase sem conversa não gera aviso.
+> - Foto, áudio e documento vêm primeiro como `media_placeholder`, sem conteúdo. O arquivo chega depois, em outro webhook `history` de **formato diferente**: a mensagem vem direto em `messages` (ou em `message_echoes`, se foi a empresa que enviou), com o mesmo ID. Só para mídia dos últimos 14 dias.
+> - Conversa de grupo não vem.
+
+**O que este kit faz.** O servidor pede sozinho, primeiro os contatos e depois o histórico, assim que grava a conexão:
+
+- O pedido fica na tabela `app_syncs`. Se a Meta estiver fora do ar, ele tenta de novo a cada minuto, até o prazo de 24 horas. O código está em [`packages/server/src/connections/appSync.ts`](../packages/server/src/connections/appSync.ts).
+- O histórico entra nas mesmas tabelas `conversations` e `messages`, sem repetir o que já existe, e o arquivo ocupa o lugar do `media_placeholder`. O código está em [`packages/server/src/inbox/history.ts`](../packages/server/src/inbox/history.ts). A leitura do formato da Meta é a função `readHistory`, do `core`.
+- Mensagem importada **não abre a janela de 24 horas**. A documentação que lemos não diz se o que a pessoa escreveu para o celular antes da conexão conta, então o servidor não conta.
+- `HISTORY_IMPORT_DAYS` limita a idade do que é importado. O padrão é 180, tudo o que a Meta manda.
+- A agenda do celular vai para a tabela `contacts`, e segue atualizada quando o cliente cria, muda ou apaga um contato.
+- A tela mostra o andamento, a recusa do cliente ou a falha.
+
+Se você usa só o `core`: a opção `requestHistory` de `completeEmbeddedSignup` faz os pedidos antes de devolver o resultado, ou seja, antes de você gravar a conexão. Deixe desligada, grave, e então chame `requestBusinessAppSync`.
 
 ### O que não validamos
 
-A coexistência foi construída e testada em ambiente de teste, mas até a data deste guia não foi validada com um chip real em uso de produção. A documentação diverge sobre como o cliente confirma o número: a página da coexistência descreve um código de verificação para copiar e colar, e a lista de etapas do evento `CANCEL` tem uma chamada `WHATSAPP_BUSINESS_APP_ONBOARDING_QR_CODE`. Teste com um número seu antes de oferecer a um cliente.
+A coexistência foi construída e testada em ambiente de teste, contra uma Meta simulada a partir da documentação, mas até a data deste guia não foi validada com um chip real em uso de produção. A documentação diverge sobre como o cliente confirma o número: a página da coexistência descreve um código de verificação para copiar e colar, e a lista de etapas do evento `CANCEL` tem uma chamada `WHATSAPP_BUSINESS_APP_ONBOARDING_QR_CODE`. Teste com um número seu antes de oferecer a um cliente.
 
 ### Erros ao tentar conectar um número que está no app
 

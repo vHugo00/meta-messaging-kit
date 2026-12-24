@@ -9,6 +9,7 @@ import {
 } from '@meta-messaging-kit/core'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
+import { requestAppSyncs } from '../connections/appSync.ts'
 import { checkConnection } from '../connections/check.ts'
 import { refreshTokens } from '../connections/refresh.ts'
 import { LIVE_STATUSES } from '../connections/state.ts'
@@ -65,7 +66,17 @@ export async function connectionRoutes(app: FastifyInstance, ctx: AppContext): P
         authorizedByUserId: result.tokenInfo?.userId ?? null,
         tokenChecked: result.tokenInfo !== null,
         pin: result.pin,
+        coexistence: result.coexistence
+          ? { onboardedAt: result.onboardedAt === null ? null : new Date(result.onboardedAt) }
+          : null,
       })
+      if (result.coexistence) {
+        // Only now: what Meta sends back is dropped while the connection is not stored. The
+        // number is connected either way, and the worker asks again for what fails here.
+        await requestAppSyncs(ctx, id).catch((error) =>
+          request.log.error({ connectionId: id, err: error }, 'phone app sync failed'),
+        )
+      }
       return reply.code(201).send({
         id,
         channel: 'whatsapp',

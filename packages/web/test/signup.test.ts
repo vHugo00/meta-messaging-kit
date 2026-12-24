@@ -54,6 +54,24 @@ describe('runEmbeddedSignup', () => {
     })
   })
 
+  it('offers the WhatsApp Business app flow only when asked to', () => {
+    void runEmbeddedSignup(sdk, '500', new AbortController().signal, 'phone')
+    expect(sdk.login.mock.calls[0]?.[1]).toMatchObject({
+      extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding' },
+    })
+  })
+
+  it('takes the answer of that flow, which names no number', async () => {
+    const outcome = runEmbeddedSignup(sdk, '500', new AbortController().signal, 'phone')
+    post({
+      type: 'WA_EMBEDDED_SIGNUP',
+      event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING',
+      data: { waba_id: '300000000000001' },
+    })
+    answer?.({ authResponse: { code: 'the-code' } })
+    await expect(outcome).resolves.toMatchObject({ kind: 'finished', phoneNumberId: null })
+  })
+
   it('joins the code and the ids whichever comes first', async () => {
     const expected = {
       kind: 'finished',

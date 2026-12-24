@@ -88,7 +88,10 @@ describe.skipIf(databaseUrl === null)('receipts', () => {
         sql: h.sql,
         queue: 'inbox',
         log: h.ctx.log,
-        handle: async (job) => (tx) => handleInboxEvent(job)(stop(tx)),
+        handle: async (job) => {
+          const commit = await handleInboxEvent(h.ctx, job)
+          return (tx) => commit(stop(tx))
+        },
       }).drain(),
     )
 

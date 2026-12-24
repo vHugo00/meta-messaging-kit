@@ -97,6 +97,10 @@ gets the key, and with the key can send messages from every account you connecte
 - `CANCEL` carries `current_step`, and `ERROR` carries `error_code` and `error_message`. Older
   versions reported a failure as a `CANCEL` with an error inside, so that is read too.
 
+Before opening the window the page asks where the number will be used. "On the phone and here"
+is coexistence: another `extras` in `FB.login`, no registration, and past chats imported by the
+server ([chapter 08](../../docs/08-whatsapp-conexao.md)). It was not tried with a real phone yet.
+
 The ids are only hints. The server confirms them with Meta using the exchanged token before
 storing anything.
 
@@ -104,9 +108,6 @@ storing anything.
 
 - Disconnecting an account. The server has the route (`DELETE /connections/:id`); a button
   here needs a confirmation step, and knowing who may press it.
-- Numbers that stay on the WhatsApp Business app (coexistence). They need another option in
-  `FB.login` and a data synchronization within 24 hours: see
-  [chapter 08](../../docs/08-whatsapp-conexao.md).
 - Conversations. This page connects accounts, it does not read or send messages.
 - Translations. Every sentence is in `src/lib/messages.ts` and `src/lib/accounts.ts`.
 

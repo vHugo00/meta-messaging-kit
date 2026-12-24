@@ -276,7 +276,12 @@ export interface HistoryEvent extends EventBase<'history'> {
   history: {
     phase: number | null
     chunkOrder: number | null
+    /** 100 when everything was sent. Media files may still follow. `null` in those. */
     progress: number | null
+    /**
+     * As Meta sends them: read them with `whatsapp.readHistory`. Media files arrive later, in
+     * a webhook of another shape, and become one event each with a single message inside.
+     */
     threads: unknown[]
     /** The business owner refused to share the chat history (error 2593109). */
     declined: boolean

@@ -39,6 +39,7 @@ const schema = z
     WORKER_POLL_MS: int(2000, 50),
     QUEUE_MAX_ATTEMPTS: int(6),
     INBOX_RETENTION_DAYS: int(30),
+    HISTORY_IMPORT_DAYS: int(180),
     TOKEN_REFRESH_INTERVAL_HOURS: int(24),
   })
   .refine((env) => env.OAUTH_STATE_SECRET !== env.META_APP_SECRET, {

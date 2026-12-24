@@ -1,5 +1,6 @@
 import pino from 'pino'
 import { buildApp } from './app.ts'
+import { requestAppSyncs } from './connections/appSync.ts'
 import { forgetExpiredSelections } from './connections/pages.ts'
 import { housekeeping, refreshTokens } from './connections/refresh.ts'
 import { type AppContext, loadAccountId } from './context.ts'
@@ -47,6 +48,7 @@ if (app) await app.listen({ host: env.HOST, port: env.PORT })
 for (const worker of workers) await worker.start()
 if (runWorkers) {
   every(60 * 1000, 'page_selections', () => forgetExpiredSelections(ctx))
+  every(60 * 1000, 'app_syncs', () => requestAppSyncs(ctx))
   every(env.TOKEN_REFRESH_INTERVAL_HOURS * 60 * 60 * 1000, 'token_refresh', async () => {
     const summary = await refreshTokens(ctx)
     await housekeeping(ctx)

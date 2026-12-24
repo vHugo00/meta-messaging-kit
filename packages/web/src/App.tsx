@@ -8,7 +8,7 @@ import {
   type SignupReadiness,
 } from './components/ChannelBoard.tsx'
 import { PagePicker } from './components/PagePicker.tsx'
-import { lastOnTheLine, summarize } from './lib/accounts.ts'
+import { isImporting, lastOnTheLine, summarize } from './lib/accounts.ts'
 import {
   type Channel,
   type Connection,
@@ -24,7 +24,9 @@ import type { SignupConfig } from './lib/config.ts'
 import { watchFacebookSdk } from './lib/fbSdk.ts'
 import type { LoginReturn } from './lib/loginReturn.ts'
 import { explain, explainError } from './lib/messages.ts'
-import { runEmbeddedSignup } from './lib/signup.ts'
+import { type NumberHome, runEmbeddedSignup } from './lib/signup.ts'
+
+const IMPORT_POLL_MS = 15_000
 
 interface AppProps {
   /** `null` when the page was not configured for Embedded Signup. */
@@ -80,6 +82,15 @@ export function App({ signupConfig, loginReturn }: AppProps) {
     return () => window.removeEventListener('pageshow', onPageShow)
   }, [refresh])
 
+  const importing = connections !== null && isImporting(connections)
+  useEffect(() => {
+    if (!importing) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, IMPORT_POLL_MS)
+    return () => clearInterval(timer)
+  }, [importing, refresh])
+
   function begin(next: Busy) {
     setNotice(null)
     setBusy(next)
@@ -90,11 +101,16 @@ export function App({ signupConfig, loginReturn }: AppProps) {
     setBusy(null)
   }
 
-  async function connectWhatsApp() {
+  async function connectWhatsApp(home: NumberHome) {
     if (signupConfig === null || signup?.status !== 'ready') return
     attempt.current = new AbortController()
     // Nothing may be awaited before this line: the browser only allows a popup from a click.
-    const answer = runEmbeddedSignup(signup.sdk, signupConfig.configId, attempt.current.signal)
+    const answer = runEmbeddedSignup(
+      signup.sdk,
+      signupConfig.configId,
+      attempt.current.signal,
+      home,
+    )
     begin({ kind: 'popup' })
     const outcome = await answer
     if (outcome.kind === 'abandoned') return
@@ -108,7 +124,7 @@ export function App({ signupConfig, loginReturn }: AppProps) {
       end(
         'whatsapp',
         'good',
-        `${connection.displayName ?? 'The number'} is connected. Templates also need a payment method on the account: add one in WhatsApp Manager, Payment settings.`,
+        `${connection.displayName ?? 'The number'} is connected.${connection.coexistence ? ' Keep using the WhatsApp Business app: about 14 days without opening it end the connection.' : ''} Templates also need a payment method on the account: add one in WhatsApp Manager, Payment settings.`,
       )
     } catch (error) {
       end('whatsapp', 'bad', explainError(error))
@@ -215,8 +231,8 @@ export function App({ signupConfig, loginReturn }: AppProps) {
             notice={notice}
             fresh={fresh}
             actions={{
-              connect: (channel) =>
-                void (channel === 'whatsapp' ? connectWhatsApp() : logIn(channel)),
+              connectWhatsApp: (home) => void connectWhatsApp(home),
+              logIn: (channel) => void logIn(channel),
               cancelSignup,
               check: (account) => void check(account),
               reload: () => window.location.reload(),

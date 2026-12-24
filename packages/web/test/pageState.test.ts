@@ -16,6 +16,8 @@ function connection(input: Partial<Connection> = {}): Connection {
     displayName: 'Example Store',
     status: 'active',
     statusReason: null,
+    coexistence: false,
+    history: null,
     ...input,
   }
 }

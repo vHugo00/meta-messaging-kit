@@ -88,6 +88,37 @@ function isLive(connection: Connection): boolean {
   return describeAccount(connection).line !== 'none'
 }
 
+/** What a number that also lives on the phone has to say about the chats that were there. */
+export function describePhone({ status, coexistence, history }: Connection): string | null {
+  if (!coexistence || status === 'disconnected' || status === 'revoked') return null
+  const progress = history?.progress ?? 0
+  switch (history?.status) {
+    case 'pending':
+      return 'Also on the phone. Past chats were not requested yet. It is tried again on its own for 24 hours.'
+    case 'requested':
+      return progress > 0
+        ? `Also on the phone. Importing past chats: ${progress}%.`
+        : 'Also on the phone. Past chats show up as WhatsApp sends them.'
+    case 'completed':
+      return 'Also on the phone. Past chats were imported.'
+    case 'declined':
+      return 'Also on the phone. Past chats were not shared, so only new ones are here.'
+    case 'failed':
+      return 'Also on the phone. Past chats could not be imported. To try again, disconnect in the WhatsApp Business app (Settings, Account, Business Platform) and connect once more.'
+    default:
+      return 'Also on the phone.'
+  }
+}
+
+/** Whether the list can change without anyone touching the page. */
+export function isImporting(connections: readonly Connection[]): boolean {
+  return connections.some(
+    (connection) =>
+      isLive(connection) &&
+      (connection.history?.status === 'pending' || connection.history?.status === 'requested'),
+  )
+}
+
 /** The accounts of one channel, those that ended last. */
 export function accountsOf(connections: readonly Connection[], channel: Channel): Connection[] {
   const own = connections.filter((connection) => connection.channel === channel)

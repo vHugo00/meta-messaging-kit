@@ -12,6 +12,13 @@ export interface Connection {
   displayName: string | null
   status: LiveStatus | 'disconnected' | 'revoked'
   statusReason: string | null
+  /** WhatsApp only: the number also stays in the WhatsApp Business app. */
+  coexistence: boolean
+  /** The chats that were on the phone. `null` when there is nothing to import. */
+  history: {
+    status: 'pending' | 'requested' | 'completed' | 'declined' | 'failed'
+    progress: number | null
+  } | null
 }
 
 export interface GrantedPage {
@@ -106,7 +113,7 @@ export function completeWhatsAppSignup(input: {
   code: string
   wabaId: string
   phoneNumberId: string | null
-}): Promise<Pick<Connection, 'id' | 'displayName'>> {
+}): Promise<Pick<Connection, 'id' | 'displayName' | 'coexistence'>> {
   return call('POST', '/connections/whatsapp/embedded-signup', 'id', input)
 }
 
