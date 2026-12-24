@@ -275,8 +275,24 @@ describe.skipIf(databaseUrl === null)('coexistence', () => {
       expect(await messages()).toHaveLength(450)
     })
 
+    it('does not take late news of an earlier onboarding for an answer to the new request', async () => {
+      h.graph.on('POST', SYNC, () => graphError(2, {}, 503))
+      onboarded = Date.now()
+      await signup()
+      await deliver(chunk([past('wamid.1', 9)], 100))
+      expect(await syncs()).toEqual({ contacts: 'pending', history: 'pending' })
+    })
+
+    it('stops waiting when nothing comes for a day, as with a phone without chats', async () => {
+      await h.sql`update app_syncs set updated_at = now() - interval '25 hours'`
+      await requestAppSyncs(h.ctx)
+      expect(await syncs()).toEqual({ contacts: 'requested', history: 'completed' })
+    })
+
     it('says that the owner did not share the history', async () => {
       await deliver(webhook('history', { history: [{ errors: [{ code: 2593109 }] }] }))
+      const file = past('wamid.1', 1, { type: 'image', image: { id: '900' } })
+      await deliver(webhook('history', { messages: [file] }))
       expect(await listed()).toMatchObject({ status: 'active', history: { status: 'declined' } })
     })
   })

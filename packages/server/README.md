@@ -166,7 +166,7 @@ The decisions behind it:
   Pages. The list waits encrypted for 15 minutes, and only the chosen Pages are subscribed.
 - **The phone's data is asked for once, and not forgotten.** With coexistence Meta takes each
   request (contacts, history) a single time, within 24 hours. The connection is stored first,
-  because what arrives without one is dropped, and what could not be asked is tried every minute.
+  because what arrives without one is dropped, and what could not be asked is tried again until the time runs out.
 - **History is not news.** Imported messages never open the 24 hour window. Each batch of 200
   commits on its own and can run again without repeating anything.
 - **Tokens.** Encrypted as `v1.<key id>.<iv>.<ciphertext>`, bound to the connection row.

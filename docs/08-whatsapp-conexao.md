@@ -94,7 +94,7 @@ Sem o código não há token: para a Meta o cadastro terminou, e do seu lado nad
 **O que este kit faz.** No pacote `web`:
 
 - `watchFacebookSdk`, em [`packages/web/src/lib/fbSdk.ts`](../packages/web/src/lib/fbSdk.ts), carrega o SDK quando a página abre e libera o botão depois do `fbAsyncInit`. Se o arquivo é bloqueado, ou passam 8 segundos, a tela diz o motivo.
-- `runEmbeddedSignup`, em [`packages/web/src/lib/signup.ts`](../packages/web/src/lib/signup.ts), abre a janela direto do clique e junta os dois retornos, em qualquer ordem. Antes de abrir, a tela pergunta onde o número vai ser usado: no celular e no sistema, ou só no sistema. A resposta escolhe o `extras` da tabela, sempre na versão 4. Os dois casos acima têm saída: o botão `Cancel` fica na tela enquanto a janela está aberta, e quem fecha no X da última tela recebe a instrução de voltar e concluir.
+- `runEmbeddedSignup`, em [`packages/web/src/lib/signup.ts`](../packages/web/src/lib/signup.ts), abre a janela direto do clique e junta os dois retornos, em qualquer ordem. Antes de abrir, a tela pergunta onde o número vai ser usado: no celular e no sistema, ou só no sistema. A resposta escolhe o `extras` da tabela, sempre na versão 4. Na coexistência vai também o `sessionInfoVersion: '3'` do exemplo oficial. Os dois casos acima têm saída: o botão `Cancel` fica na tela enquanto a janela está aberta, e quem fecha no X da última tela recebe a instrução de voltar e concluir.
 - `parseSignupMessage`, em [`packages/web/src/lib/embeddedSignup.ts`](../packages/web/src/lib/embeddedSignup.ts), lê o evento `message`. Ele confere a origem antes de olhar o conteúdo e aceita qualquer evento que comece com `FINISH`, porque os nomes mudaram entre versões.
 
 A tela que usa os três é [`packages/web/src/App.tsx`](../packages/web/src/App.tsx). Onde ela difere do relato acima:
@@ -210,7 +210,7 @@ Regras que encontramos:
 1. Cada tipo só pode ser pedido **uma vez**, e só nas primeiras 24 horas depois da conexão. Para pedir de novo, o cliente desliga no app e refaz o cadastro.
 2. Os campos `history` e `smb_app_state_sync` precisam estar ligados no painel do app ([capítulo 07](07-webhooks.md)), a conexão precisa estar gravada e os tratadores dos webhooks `smb_app_state_sync` e `history` precisam estar no ar, tudo **antes** do pedido. O que chega e não é guardado não volta.
 3. O cliente pode recusar o compartilhamento do histórico na janela. O erro `2593109` chega pelo webhook `history`, porque a resposta da chamada só diz que o pedido foi aceito. Não é falha sua: siga sem histórico.
-4. O histórico pode trazer até 180 dias, em fases. Cortamos em 60 dias para não inundar a caixa de entrada.
+4. O histórico pode trazer até 180 dias, em fases. No nosso sistema cortamos em 60 dias, para não inundar a caixa de entrada.
 
 > **Da documentação.** Na sincronização de contatos, o telefone falta quando a pessoa o esconde atrás de um nome de usuário. Identifique o contato pelo `user_id`, que vem sempre ([referência](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/smb_app_state_sync)).
 
@@ -222,7 +222,7 @@ Regras que encontramos:
 
 **O que este kit faz.** O servidor pede sozinho, primeiro os contatos e depois o histórico, assim que grava a conexão:
 
-- O pedido fica na tabela `app_syncs`. Se a Meta estiver fora do ar, ele tenta de novo a cada minuto, até o prazo de 24 horas. O código está em [`packages/server/src/connections/appSync.ts`](../packages/server/src/connections/appSync.ts).
+- O pedido fica na tabela `app_syncs`. Se a Meta estiver fora do ar, ele tenta de novo sozinho, com intervalos cada vez maiores, até o prazo de 24 horas. O código está em [`packages/server/src/connections/appSync.ts`](../packages/server/src/connections/appSync.ts).
 - O histórico entra nas mesmas tabelas `conversations` e `messages`, sem repetir o que já existe, e o arquivo ocupa o lugar do `media_placeholder`. O código está em [`packages/server/src/inbox/history.ts`](../packages/server/src/inbox/history.ts). A leitura do formato da Meta é a função `readHistory`, do `core`.
 - Mensagem importada **não abre a janela de 24 horas**. A documentação que lemos não diz se o que a pessoa escreveu para o celular antes da conexão conta, então o servidor não conta.
 - `HISTORY_IMPORT_DAYS` limita a idade do que é importado. O padrão é 180, tudo o que a Meta manda.

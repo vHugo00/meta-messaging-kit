@@ -126,11 +126,17 @@ export async function requestAppSyncs(
     update app_syncs set status = 'failed', last_error = coalesce(last_error, 'expired'),
       updated_at = now()
     where account_id = ${ctx.accountId} and status = 'pending' and expires_at <= now()`
+  // Without chats on the phone Meta sends nothing, not even the end.
+  await ctx.sql`
+    update app_syncs set status = 'completed', updated_at = now()
+    where account_id = ${ctx.accountId} and kind = 'history' and status = 'requested'
+      and updated_at < now() - interval '24 hours'`
 }
 
 /**
  * What a webhook says about the history. It also proves that Meta took a request whose answer
- * was lost. Chunks come out of order, so nothing here goes back.
+ * was lost, but only if there was one: late news of an earlier onboarding must not use up the
+ * request of the new one. Chunks come out of order, so nothing here goes back.
  */
 export async function recordHistoryNews(
   sql: Queryable,
@@ -150,5 +156,6 @@ export async function recordHistoryNews(
     set status = ${status}, progress = greatest(progress, ${progress === null ? null : Math.round(progress)}),
         last_error = ${news.errorCode === null ? null : String(news.errorCode)}, updated_at = now()
     where connection_id = ${owner.connectionId} and account_id = ${owner.accountId}
-      and kind = 'history' and status <> 'completed'`
+      and kind = 'history' and status not in ('completed', 'declined')
+      and (status <> 'pending' or attempts > 0)`
 }

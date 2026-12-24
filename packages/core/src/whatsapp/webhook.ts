@@ -25,7 +25,7 @@ import {
   text,
   toMillis,
 } from '../internal/guards.js'
-import { partyFromAddress, resolveSender } from './identity.js'
+import { partyFromAddress, resolveSender, samePhoneLine } from './identity.js'
 
 const CHANNEL = 'whatsapp' as const
 
@@ -643,7 +643,9 @@ function parseHistory(env: Envelope, value: Json): MessagingEvent[] {
   const business = digits(rec(value.metadata).display_phone_number)
   for (const message of arr(value.messages)) {
     const { from, from_user_id: userId } = rec(message)
-    const byBusiness = str(userId) === null && digits(from) !== null && digits(from) === business
+    const phone = digits(from)
+    const byBusiness =
+      str(userId) === null && phone !== null && business !== null && samePhoneLine(phone, business)
     events.push(historyMedia(env, message, byBusiness ? {} : { wa_id: from, user_id: userId }))
   }
   for (const echo of arr(value.message_echoes)) {

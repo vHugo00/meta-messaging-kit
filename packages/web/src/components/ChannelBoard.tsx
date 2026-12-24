@@ -127,7 +127,7 @@ function ChannelSection(props: SectionProps) {
             </Button>
           )}
         </div>
-        {channel === 'whatsapp' && asking && (
+        {channel === 'whatsapp' && asking && busy === null && (
           <NumberHomes
             onChoose={(home) => {
               // Straight from the click, or the browser blocks the Facebook window.

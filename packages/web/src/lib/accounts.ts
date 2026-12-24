@@ -100,7 +100,7 @@ export function describePhone({ status, coexistence, history }: Connection): str
         ? `Also on the phone. Importing past chats: ${progress}%.`
         : 'Also on the phone. Past chats show up as WhatsApp sends them.'
     case 'completed':
-      return 'Also on the phone. Past chats were imported.'
+      return 'Also on the phone. The import of past chats is over.'
     case 'declined':
       return 'Also on the phone. Past chats were not shared, so only new ones are here.'
     case 'failed':

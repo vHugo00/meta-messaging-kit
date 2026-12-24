@@ -108,7 +108,11 @@ export async function importHistory(
       await retryOnDeadlock(() => ctx.sql.begin((tx) => storeBatch(tx, job, contact, batch)))
     }
   }
-  return (tx) => recordHistoryNews(tx, job, event.history)
+  const { progress, errorCode } = event.history
+  return async (tx) => {
+    // A media file says nothing about how far the import is.
+    if (progress !== null || errorCode !== null) await recordHistoryNews(tx, job, event.history)
+  }
 }
 
 /** Address book of the phone. The newest change of each contact wins, in any order. */
