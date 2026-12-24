@@ -25,7 +25,7 @@ import {
   text,
   toMillis,
 } from '../internal/guards.js'
-import { partyFromAddress, resolveSender } from './identity.js'
+import { partyFromAddress, resolveSender, samePhoneLine } from './identity.js'
 
 const CHANNEL = 'whatsapp' as const
 
@@ -114,7 +114,7 @@ function readReferral(value: unknown): Referral | null {
 const MEDIA_TYPES = new Set(['image', 'video', 'audio', 'document', 'sticker'])
 
 /** `null` when the type is not one this library knows. */
-function readContent(message: Json): MessageContent | null {
+export function readContent(message: Json): MessageContent | null {
   const type = str(message.type)
   if (type === null) return null
   const part = rec(message[type])
@@ -201,7 +201,7 @@ function readContent(message: Json): MessageContent | null {
   return null
 }
 
-function readBody(message: Json, content: MessageContent): MessageBody {
+export function readBody(message: Json, content: MessageContent): MessageBody {
   const context = rec(message.context)
   const replyId = str(context.id)
   return {
@@ -584,6 +584,26 @@ function parsePhoneNumberUpdate(env: Envelope, field: string, value: Json): Mess
   }
 }
 
+function historyMedia(env: Envelope, message: unknown, context: Json): MessagingEvent {
+  const id = str(rec(message).id)
+  return {
+    ...base(env, message),
+    // The time stays the one of the delivery, as in the chunks: by the time of the message, a
+    // queue would take the file before the placeholder it fills.
+    kind: 'history',
+    externalId: id,
+    dedupeKey: id === null ? null : `whatsapp:history_media:${id}`,
+    history: {
+      phase: null,
+      chunkOrder: null,
+      progress: null,
+      threads: [{ context, messages: [message] }],
+      declined: false,
+      errorCode: null,
+    },
+  }
+}
+
 function parseHistory(env: Envelope, value: Json): MessagingEvent[] {
   const events: MessagingEvent[] = []
   for (const chunk of arr(value.history)) {
@@ -618,6 +638,19 @@ function parseHistory(env: Envelope, value: Json): MessagingEvent[] {
       dedupeKey,
       history: { phase, chunkOrder, progress, threads, declined: errorCode === 2593109, errorCode },
     })
+  }
+  // The files of `media_placeholder` messages: same field, but no phase and no threads.
+  const business = digits(rec(value.metadata).display_phone_number)
+  for (const message of arr(value.messages)) {
+    const { from, from_user_id: userId } = rec(message)
+    const phone = digits(from)
+    const byBusiness =
+      str(userId) === null && phone !== null && business !== null && samePhoneLine(phone, business)
+    events.push(historyMedia(env, message, byBusiness ? {} : { wa_id: from, user_id: userId }))
+  }
+  for (const echo of arr(value.message_echoes)) {
+    const { to, to_user_id: userId } = rec(echo)
+    events.push(historyMedia(env, echo, { wa_id: to, user_id: userId }))
   }
   if (events.length === 0) events.push(unknown(env, value, 'empty_change', 'history'))
   return events

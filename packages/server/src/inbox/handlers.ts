@@ -1,5 +1,6 @@
 import { classifyMetaError, type MessagingEvent } from '@meta-messaging-kit/core'
 import { blockConnection, notActivatedSince } from '../connections/state.ts'
+import type { AppContext } from '../context.ts'
 import type { Tx } from '../db.ts'
 import { partyName, upsertConversation } from '../messages.ts'
 import type { Commit, Job } from '../queue/worker.ts'
@@ -11,6 +12,7 @@ import {
   lockMessages,
   type MessageRef,
 } from '../receipts.ts'
+import { importHistory, storeContacts } from './history.ts'
 
 // How Meta says that a customer took the integration away from a WhatsApp account. There is no
 // callback for it: the token belongs to the business, not to the person who logged in.
@@ -105,10 +107,11 @@ async function storeEcho(
 /**
  * Turns one normalized event into rows. Every statement filters by the account of the job.
  * The kinds without a branch are stored in the inbox and finished as they are: that is the
- * place to plug in templates, phone number quality, history import and so on.
+ * place to plug in templates, phone number quality and so on.
  */
-export function handleInboxEvent(job: Job): Commit {
+export async function handleInboxEvent(ctx: AppContext, job: Job): Promise<Commit> {
   const event = job.payload as MessagingEvent
+  if (event.kind === 'history') return importHistory(ctx, job, event)
   return async (tx) => {
     switch (event.kind) {
       case 'message':
@@ -210,6 +213,10 @@ export function handleInboxEvent(job: Job): Commit {
         await eraseMessage(tx, messageRef(job, event.deleted.messageId))
         return
       }
+
+      case 'contact_sync':
+        await storeContacts(tx, job, event)
+        return
 
       case 'account_update': {
         if (!WHATSAPP_DISCONNECT_EVENTS.has(event.account.event ?? '')) return

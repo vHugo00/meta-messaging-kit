@@ -79,7 +79,7 @@ Behind `Authorization: Bearer $API_KEY`, with CORS limited to `WEB_ORIGIN`:
 | Method and path | What it does |
 |---|---|
 | `GET /connections` | Lists connections. Tokens are never selected |
-| `POST /connections/whatsapp/embedded-signup` | Body `{ code, wabaId, phoneNumberId? }`. Exchanges the code, confirms the number with Meta, subscribes the app to the WABA, registers the number, stores the token encrypted |
+| `POST /connections/whatsapp/embedded-signup` | Body `{ code, wabaId, phoneNumberId? }`. Exchanges the code, confirms the number with Meta, subscribes the app to the WABA, registers the number, stores the token encrypted. A number that stays in the WhatsApp Business app is never registered: its contacts and chat history are requested instead |
 | `POST /connections/pages/login` | Body `{ channel: "instagram" \| "messenger" }`. Answers `{ url }`, the Facebook login address with a signed state |
 | `GET /connections/pages/selections/:id` | What the person granted in that login, without the tokens: each Page, whether it can be chosen and the status of the connection it already has. 404 after 15 minutes, or once everything chosen is connected |
 | `POST /connections/pages/selections/:id` | Body `{ pageIds }`. Subscribes and connects the chosen Pages, answers `{ connected, failed }`. 502 when all of them failed. What failed can be tried again |
@@ -164,6 +164,11 @@ The decisions behind it:
   late. Both only count against the connection they are about: one that was not activated since.
 - **Nothing is connected without being chosen.** The Page login of an agency reaches dozens of
   Pages. The list waits encrypted for 15 minutes, and only the chosen Pages are subscribed.
+- **The phone's data is asked for once, and not forgotten.** With coexistence Meta takes each
+  request (contacts, history) a single time, within 24 hours. The connection is stored first,
+  because what arrives without one is dropped, and what could not be asked is tried again until the time runs out.
+- **History is not news.** Imported messages never open the 24 hour window. Each batch of 200
+  commits on its own and can run again without repeating anything.
 - **Tokens.** Encrypted as `v1.<key id>.<iv>.<ciphertext>`, bound to the connection row.
   Decryption throws on a missing key or a changed value: it never returns its input. A new
   login is asked for when Meta says that the token is dead or its expiry has passed. Any other
@@ -176,6 +181,8 @@ The decisions behind it:
 |---|---|
 | `accounts` | The tenant. One row; every other table has `account_id` |
 | `connections` | Channel, external account id, encrypted token and PIN, expiry, status and its reason: `active`, `blocked`, `needs_reauth`, `disconnected` or `revoked` |
+| `app_syncs` | Coexistence: whether contacts and history were requested, and how far the history got |
+| `contacts` | Coexistence: the address book of the phone. `full_name` is what the business calls the person |
 | `oauth_nonces` | Nonces of issued OAuth states, to refuse a replay |
 | `page_selections` | What a person granted in the Page login, encrypted, until they choose. Valid for 15 minutes, and deleted by the worker within a minute after that |
 | `inbox` | Normalized webhook events with the raw payload, state, attempts, `next_attempt_at` |
@@ -231,9 +238,11 @@ refuses a database whose name does not contain `test`.
 - Joining the two ids of a WhatsApp customer. A conversation is found by the phone number, or by
   the business scoped user id when Meta sends no number. Someone who changes number, or starts to
   hide it, opens another conversation.
+- Reactions and edits inside the imported history. Coexistence as a whole follows the
+  documentation and was not tried with a real phone yet.
 - Buttons, lists, quick replies, cards and private replies to comments. The core builds them, but
   `POST /messages` does not accept them.
-- Media download and storage, templates management, history import, contact profiles. The
+- Media download and storage, templates management, contact profiles. The
   core has the functions; the inbox handler has the place to call them.
 - Rate limiting, metrics and alerting. A `dead` job is a row to look at, nothing pages you.
 - Exactly once delivery to Meta. The Graph API has no idempotency key for sends, so a worker

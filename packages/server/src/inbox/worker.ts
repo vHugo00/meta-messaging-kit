@@ -13,7 +13,7 @@ export function createInboxWorker(
     concurrency: ctx.env.WORKER_CONCURRENCY,
     pollMs: ctx.env.WORKER_POLL_MS,
     maxAttempts: ctx.env.QUEUE_MAX_ATTEMPTS,
-    handle: async (job) => handleInboxEvent(job),
+    handle: (job) => handleInboxEvent(ctx, job),
     ...overrides,
   })
 }

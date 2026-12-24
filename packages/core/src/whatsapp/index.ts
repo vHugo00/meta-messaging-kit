@@ -1,3 +1,4 @@
+export * from './history.js'
 export * from './identity.js'
 export * from './media.js'
 export * from './send.js'

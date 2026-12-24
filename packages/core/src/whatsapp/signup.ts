@@ -305,16 +305,21 @@ export type BusinessAppSync = 'smb_app_state_sync' | 'history'
 /**
  * Coexistence only: asks Meta for the contacts (`smb_app_state_sync`) and then the chat history
  * (`history`) of the phone app. Each can be requested ONCE, within 24 hours of onboarding, so
- * the webhook handlers must be live before the first call.
+ * the webhook handlers must be live and the connection stored before the first call. The answer
+ * only says that Meta accepted the request. A refusal to share the history comes by webhook.
  */
 export async function requestBusinessAppSync(
   client: GraphClient,
   phoneNumberId: string,
   syncType: BusinessAppSync,
-): Promise<void> {
-  await client.post(`${assertGraphId(phoneNumberId, 'phoneNumberId')}/smb_app_data`, {
-    body: { messaging_product: 'whatsapp', sync_type: syncType },
-  })
+): Promise<{ /** What Meta support asks for. */ requestId: string | null }> {
+  const answer = await client.post(
+    `${assertGraphId(phoneNumberId, 'phoneNumberId')}/smb_app_data`,
+    {
+      body: { messaging_product: 'whatsapp', sync_type: syncType },
+    },
+  )
+  return { requestId: str(answer.request_id) }
 }
 
 export interface CompleteSignupInput {
@@ -327,7 +332,12 @@ export interface CompleteSignupInput {
   phoneNumberId?: string | null | undefined
   /** PIN to register with. Generated when omitted. */
   pin?: string | undefined
-  /** Ask for contacts and history right away when the number is in coexistence. Default false. */
+  /**
+   * Ask for contacts and history right away when the number is in coexistence. Default false.
+   * The webhooks may arrive before this function returns, and a refusal makes it throw after
+   * the code was spent. If you look connections up when a webhook arrives, leave it off, store
+   * the connection and then call `requestBusinessAppSync`.
+   */
   requestHistory?: boolean | undefined
   fetch?: FetchLike | undefined
   version?: string | undefined
@@ -349,6 +359,8 @@ export interface CompleteSignupResult {
   displayPhoneNumber: string | null
   verifiedName: string | null
   coexistence: boolean
+  /** When Meta says this number was last onboarded, in milliseconds. */
+  onboardedAt: number | null
   registration: RegisterDecision
   /** The PIN used or set here. `null` in coexistence. Store it encrypted. */
   pin: string | null
@@ -431,6 +443,7 @@ export async function completeEmbeddedSignup(
     displayPhoneNumber: digits(number.displayPhoneNumber),
     verifiedName: number.verifiedName,
     coexistence: details.isOnBusinessApp,
+    onboardedAt: number.lastOnboardedAt,
     registration,
     pin,
     historyRequested,

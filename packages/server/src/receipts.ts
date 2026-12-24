@@ -36,10 +36,13 @@ export async function lockMessages(
   externalIds: readonly string[],
 ): Promise<void> {
   // Sorted, so two transactions that share several ids never wait for each other.
-  for (const externalId of [...new Set(externalIds)].sort()) {
-    const key = `${owner.accountId}:${owner.channel}:${externalId}`
-    await tx`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`
-  }
+  const keys = [...new Set(externalIds)]
+    .sort()
+    .map((externalId) => `${owner.accountId}:${owner.channel}:${externalId}`)
+  if (keys.length === 0) return
+  await tx`
+    select pg_advisory_xact_lock(hashtextextended(key, 0))
+    from unnest(${keys}::text[]) as key`
 }
 
 async function advanceUntil(

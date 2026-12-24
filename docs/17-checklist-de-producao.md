@@ -139,7 +139,8 @@ O pacote `server` é um exemplo para ler e adaptar. Estes são os limites conhec
 - [ ] **A saúde do número só é conferida quando alguém pede.** Um envio recusado bloqueia a conexão, e `POST /connections/:id/check` consulta a Meta e registra o número de novo. Não há consulta periódica: sem envio, o exemplo não percebe que o número caiu ([08](08-whatsapp-conexao.md)).
 - [ ] **Ninguém é avisado.** A tela do pacote `web` mostra qual conexão parou e por quê, para quem a abre. Não há alerta nem métrica, e trabalho no estado final de falha é só uma linha no banco.
 - [ ] **O envio não leva `messaging_account_id`.** Faz diferença se um cliente compartilhar com você duas contas de mensagens do mesmo número: a Meta pode cobrar da conta errada ou recusar o envio ([01](01-visao-geral.md)).
-- [ ] **A coexistência não é oferecida.** O `web` abre o cadastro sem ela. O servidor reconhece um número em coexistência e nunca o registra, mas falta o tratador de histórico e contatos ([08](08-whatsapp-conexao.md)).
+- [ ] **A coexistência nunca rodou com um chip real.** O cadastro, o pedido de contatos e histórico e a importação seguem a documentação e têm teste contra uma Meta simulada. Teste com um número seu antes de oferecer ([08](08-whatsapp-conexao.md)).
+- [ ] **Reação e edição do histórico não são importadas**, e o arquivo de mídia não é baixado: só a referência dele é guardada.
 
 ### Contato
 

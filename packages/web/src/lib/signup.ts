@@ -12,6 +12,19 @@ export type SignupOutcome =
 // The ids and the code come through different channels and in either order.
 const SESSION_WAIT_MS = 3000
 
+/** `phone`: the number stays in the WhatsApp Business app too. `api`: it is used only here. */
+export type NumberHome = 'phone' | 'api'
+
+// No `version` means v4. See docs/08 for v5.
+const EXTRAS: Record<NumberHome, Record<string, unknown>> = {
+  phone: {
+    setup: {},
+    featureType: 'whatsapp_business_app_onboarding',
+    sessionInfoVersion: '3',
+  },
+  api: { setup: {} },
+}
+
 /**
  * Opens WhatsApp Embedded Signup and waits for its two answers: the code, from the `FB.login`
  * callback, and the ids of what the person chose, from a `message` event.
@@ -24,6 +37,7 @@ export function runEmbeddedSignup(
   sdk: FacebookSdk,
   configId: string,
   signal: AbortSignal,
+  home: NumberHome = 'api',
 ): Promise<SignupOutcome> {
   return new Promise((resolve) => {
     let info: SignupSessionEvent | null = null
@@ -74,8 +88,7 @@ export function runEmbeddedSignup(
         config_id: configId,
         response_type: 'code',
         override_default_response_type: true,
-        // No `version` means v4. See docs/08 for v5 and for the WhatsApp Business app flow.
-        extras: { setup: {} },
+        extras: EXTRAS[home],
       },
     )
   })

@@ -1,7 +1,16 @@
-import { accountsOf, CHANNELS, describeAccount, type Line, lastOnTheLine } from '../lib/accounts.ts'
+import { type Ref, useRef, useState } from 'react'
+import {
+  accountsOf,
+  CHANNELS,
+  describeAccount,
+  describePhone,
+  type Line,
+  lastOnTheLine,
+} from '../lib/accounts.ts'
 import type { Channel, Connection, PageChannel } from '../lib/api.ts'
 import type { SdkState } from '../lib/fbSdk.ts'
 import { CHANNEL_NAMES, explain } from '../lib/messages.ts'
+import type { NumberHome } from '../lib/signup.ts'
 import { Button } from './Button.tsx'
 
 export interface Notice {
@@ -20,7 +29,8 @@ export type Busy =
 export type SignupReadiness = SdkState | null
 
 export interface BoardActions {
-  connect: (channel: Channel) => void
+  connectWhatsApp: (home: NumberHome) => void
+  logIn: (channel: PageChannel) => void
   cancelSignup: () => void
   check: (connection: Connection) => void
   reload: () => void
@@ -37,7 +47,7 @@ interface BoardProps {
 }
 
 const EMPTY_HINTS: Record<Channel, string> = {
-  whatsapp: 'A Facebook window opens to choose or create the WhatsApp Business account and number.',
+  whatsapp: 'Use a new number, or the one you already have in the WhatsApp Business app.',
   instagram: 'You log in on Facebook and choose professional accounts linked to a Page.',
   messenger: 'You log in on Facebook and choose the Pages.',
 }
@@ -81,6 +91,8 @@ function ChannelSection(props: SectionProps) {
   const { channel, connections, signup, busy, notice, fresh, end, trunk, actions } = props
   const accounts = accountsOf(connections, channel)
   const titleId = `${channel}-title`
+  const [asking, setAsking] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const last = accounts.findIndex(({ id }) => id === end)
   const trunkOf = (index: number): Trunk => {
     if (trunk !== 'end') return trunk
@@ -94,12 +106,18 @@ function ChannelSection(props: SectionProps) {
         {accounts.length === 0 && <p className="hint">{EMPTY_HINTS[channel]}</p>}
         <div className="channel-actions">
           {channel === 'whatsapp' ? (
-            <WhatsAppButtons connected={accounts.length > 0} {...{ signup, busy, actions }} />
+            <WhatsAppButtons
+              connected={accounts.length > 0}
+              asking={asking}
+              onAsk={setAsking}
+              toggle={toggle}
+              {...{ signup, busy, actions }}
+            />
           ) : (
             <Button
               kind={accounts.length > 0 ? 'quiet' : 'primary'}
               unavailable={busy !== null}
-              onClick={() => actions.connect(channel)}
+              onClick={() => actions.logIn(channel)}
             >
               {busy?.kind === 'leaving' && busy.channel === channel
                 ? 'Opening Facebook…'
@@ -109,6 +127,17 @@ function ChannelSection(props: SectionProps) {
             </Button>
           )}
         </div>
+        {channel === 'whatsapp' && asking && busy === null && (
+          <NumberHomes
+            onChoose={(home) => {
+              // Straight from the click, or the browser blocks the Facebook window.
+              actions.connectWhatsApp(home)
+              setAsking(false)
+              // The answers go away, and the keyboard would be left nowhere.
+              toggle.current?.focus()
+            }}
+          />
+        )}
         <NoticeLine notice={sectionNotice(channel, signup, busy, notice)} />
       </div>
       {accounts.length > 0 && (
@@ -149,16 +178,50 @@ function sectionNotice(
   return notice?.channel === channel ? notice : null
 }
 
+const HOMES: { home: NumberHome; title: string; text: string }[] = [
+  {
+    home: 'phone',
+    title: 'On the phone and here',
+    text: 'The number stays in the WhatsApp Business app, and up to 6 months of chats can come along. WhatsApp Web and other linked devices are signed out.',
+  },
+  {
+    home: 'api',
+    title: 'Only here',
+    text: 'A new number, or one that is not in use in a WhatsApp app anymore.',
+  },
+]
+
+function NumberHomes({ onChoose }: { onChoose: (home: NumberHome) => void }) {
+  return (
+    <fieldset className="homes">
+      <legend className="homes-title">Where will this number be used?</legend>
+      {HOMES.map(({ home, title, text }) => (
+        <button key={home} type="button" className="home" onClick={() => onChoose(home)}>
+          <span className="home-title">{title}</span>
+          <span className="home-text">{text}</span>
+        </button>
+      ))}
+      <p className="homes-note">Choosing one opens a Facebook window to finish.</p>
+    </fieldset>
+  )
+}
+
 interface WhatsAppButtonsProps {
   connected: boolean
+  /** The question about where the number is used is open. */
+  asking: boolean
+  onAsk: (asking: boolean) => void
+  toggle: Ref<HTMLButtonElement>
   signup: SignupReadiness
   busy: Busy | null
   actions: BoardActions
 }
 
-function WhatsAppButtons({ connected, signup, busy, actions }: WhatsAppButtonsProps) {
+function WhatsAppButtons(props: WhatsAppButtonsProps) {
+  const { connected, asking, onAsk, toggle, signup, busy, actions } = props
   if (signup?.status === 'failed') return <Button onClick={actions.reload}>Reload the page</Button>
   const waiting = busy?.kind === 'popup'
+  const open = asking && busy === null
   return (
     <>
       {waiting && (
@@ -167,19 +230,23 @@ function WhatsAppButtons({ connected, signup, busy, actions }: WhatsAppButtonsPr
         </Button>
       )}
       <Button
-        kind={connected ? 'quiet' : 'primary'}
+        ref={toggle}
+        kind={open ? 'plain' : connected ? 'quiet' : 'primary'}
         unavailable={busy !== null || signup?.status !== 'ready'}
-        onClick={() => actions.connect('whatsapp')}
+        expanded={open}
+        onClick={() => onAsk(!open)}
       >
-        {waiting
-          ? 'Waiting for Facebook…'
-          : busy?.kind === 'saving'
-            ? 'Connecting…'
-            : signup?.status === 'loading'
-              ? 'Loading…'
-              : connected
-                ? ANOTHER.whatsapp
-                : 'Connect WhatsApp'}
+        {open
+          ? 'Not now'
+          : waiting
+            ? 'Waiting for Facebook…'
+            : busy?.kind === 'saving'
+              ? 'Connecting…'
+              : signup?.status === 'loading'
+                ? 'Loading…'
+                : connected
+                  ? ANOTHER.whatsapp
+                  : 'Connect WhatsApp'}
       </Button>
     </>
   )
@@ -196,6 +263,7 @@ interface RowProps {
 
 function AccountRow({ account, trunk, fresh, busy, signup, actions }: RowProps) {
   const { label, line, help, action } = describeAccount(account)
+  const phone = describePhone(account)
   const checking = busy?.kind === 'checking' && busy.id === account.id
   const signupNotReady = account.channel === 'whatsapp' && signup?.status !== 'ready'
   return (
@@ -212,14 +280,17 @@ function AccountRow({ account, trunk, fresh, busy, signup, actions }: RowProps) 
         {label}
       </p>
       {help !== null && <p className="row-text">{help}</p>}
+      {phone !== null && <p className="row-text">{phone}</p>}
       {action !== null && (
         <div className="row-action">
           <Button
             kind={action.solves ? 'primary' : 'quiet'}
             unavailable={busy !== null || (action.kind === 'reconnect' && signupNotReady)}
-            onClick={() =>
-              action.kind === 'check' ? actions.check(account) : actions.connect(account.channel)
-            }
+            onClick={() => {
+              if (action.kind === 'check') actions.check(account)
+              else if (account.channel !== 'whatsapp') actions.logIn(account.channel)
+              else actions.connectWhatsApp(account.coexistence ? 'phone' : 'api')
+            }}
           >
             {checking ? 'Asking Meta…' : action.label}
           </Button>

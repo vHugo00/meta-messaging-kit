@@ -64,7 +64,8 @@ const REASONS: Record<string, string> = {
   registration_limit:
     'This number was registered too many times. Meta only accepts it again after 72 hours.',
   number_in_other_account: 'This number already belongs to another WhatsApp Business account.',
-  number_on_business_app: 'This number is in use in the WhatsApp Business app.',
+  number_on_business_app:
+    'This number is in use in the WhatsApp Business app. To keep it there, connect again and choose “On the phone and here”.',
   display_name_in_review: 'Meta is still reviewing the display name of this number.',
   rate_limited: 'Meta asked to slow down. Wait a few minutes and try again.',
   service_unavailable: 'Meta is not answering right now. Wait a minute and try again.',

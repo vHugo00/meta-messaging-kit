@@ -19,6 +19,8 @@ function connection(input: Partial<Connection> = {}): Connection {
     displayName: 'Example Store',
     status: 'active',
     statusReason: null,
+    coexistence: false,
+    history: null,
     ...input,
   }
 }
@@ -31,7 +33,13 @@ interface Scene {
 }
 
 function render({ connections = [], signup = READY, busy = null, notice = null }: Scene): string {
-  const actions = { connect: vi.fn(), cancelSignup: vi.fn(), check: vi.fn(), reload: vi.fn() }
+  const actions = {
+    connectWhatsApp: vi.fn(),
+    logIn: vi.fn(),
+    cancelSignup: vi.fn(),
+    check: vi.fn(),
+    reload: vi.fn(),
+  }
   const board: ReactNode = (
     <ChannelBoard {...{ connections, signup, busy, notice, actions }} fresh={new Set()} />
   )
@@ -95,6 +103,16 @@ describe('ChannelBoard', () => {
     expect(html).toMatch(/Not sending/)
     expect(html).toMatch(/Needs a new login/)
     expect(buttons(html)).toMatchObject({ 'Check again': true, 'Connect again': true })
+  })
+
+  it('says what happens with the chats of a number that stays on the phone', () => {
+    const importing = (history: Connection['history'], input: Partial<Connection> = {}) =>
+      render({ connections: [connection({ coexistence: true, history, ...input })] })
+    expect(importing({ status: 'requested', progress: 55 })).toMatch(/Importing past chats: 55%/)
+    expect(importing({ status: 'declined', progress: null })).toMatch(/were not shared/)
+    expect(importing({ status: 'failed', progress: null })).toMatch(/could not be imported/)
+    expect(importing(null, { status: 'disconnected' })).not.toMatch(/on the phone/)
+    expect(render({ connections: [connection()] })).not.toMatch(/on the phone/)
   })
 
   it('puts a notice in the channel it is about', () => {
