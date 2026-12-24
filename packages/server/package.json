@@ -1,0 +1,34 @@
+{
+  "name": "@meta-messaging-kit/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runnable example: Fastify and PostgreSQL server for the official Meta messaging APIs, with a durable inbox, an outbox and a token vault.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "node --env-file=.env --watch --experimental-strip-types src/main.ts",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "migrate": "node --env-file-if-exists=.env --experimental-strip-types src/migrate-cli.ts",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@meta-messaging-kit/core": "workspace:*",
+    "fastify": "^5.12.10",
+    "pino": "^10.4.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  }
+}

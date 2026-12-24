@@ -1,0 +1,568 @@
+/*
+ * One line runs down the page and every account hangs from it. Where the line is broken,
+ * messages do not go through. The accent color is kept for what a person can or has to do.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg: #f2f1ed;
+  --surface: #ffffff;
+  --edge: #e4e2dc;
+  --control-edge: #85837b;
+  --ink: #18181b;
+  --soft: #52525b;
+  --chip: #f2f1ed;
+  --accent: #881337;
+  --accent-fill: #881337;
+  --accent-fill-hover: #6f0f2d;
+  --accent-edge: #881337;
+  --accent-wash: #fbf1f4;
+  --on-accent: #ffffff;
+
+  --pad: 1.75rem;
+  /* Where the text starts. The line and its branches live to the left of it. */
+  --gutter: 3.5rem;
+  --line-x: 0.5rem;
+
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --sans: Geist, "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131315;
+    --surface: #1c1c1f;
+    --edge: #35343a;
+    --control-edge: #7c7b83;
+    --ink: #f2f1ed;
+    --soft: #b9b7b0;
+    --chip: #2a2a2e;
+    --accent: #f2a7b8;
+    --accent-fill: #93254a;
+    --accent-fill-hover: #a62f58;
+    --accent-edge: #c0607c;
+    --accent-wash: #371823;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  accent-color: var(--accent-edge);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+.page {
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 7vw, 5rem) 1rem 5rem;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* Only a script puts the focus here, to tell screen readers that the screen changed. */
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  max-width: 34rem;
+  margin-top: 0.75rem;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pieces */
+
+.button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-edge);
+  color: var(--on-accent);
+}
+
+.button-plain {
+  padding-inline: 0.25rem;
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.button[aria-disabled="true"] {
+  background: var(--chip);
+  border-color: var(--edge);
+  color: var(--soft);
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-quiet:not([aria-disabled="true"]):hover {
+    background: var(--chip);
+    border-color: var(--ink);
+  }
+
+  .button-primary:not([aria-disabled="true"]):hover {
+    background: var(--accent-fill-hover);
+  }
+
+  .button-plain:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* The element is always there, empty, so that screen readers announce its text. */
+.notice:not(:empty) {
+  margin-top: 0.875rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--chip);
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.notice[data-tone="bad"]:not(:empty) {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.chip {
+  padding: 0.125rem 0.5rem;
+  background: var(--chip);
+  border-radius: 0.375rem;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip[data-tone="bad"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+/* Board */
+
+.board {
+  margin-top: 2.25rem;
+  padding: 0 var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+}
+
+.origin,
+.row {
+  --row-pad: 0.875rem;
+  /* Middle of the first text line, which is where the line has to arrive. */
+  --row-middle: calc(var(--row-pad) + 0.775rem);
+  position: relative;
+  padding: var(--row-pad) 0 var(--row-pad) var(--gutter);
+}
+
+.origin {
+  --row-pad: 1.375rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1.25rem;
+  font-weight: 500;
+}
+
+.origin .notice,
+.origin-action {
+  flex-basis: 100%;
+}
+
+.origin-action {
+  margin-top: 0.875rem;
+}
+
+.origin-note {
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.channel {
+  position: relative;
+  padding: 1.5rem 0 1.5rem var(--gutter);
+}
+
+/* Between channels, without crossing the line. */
+.channel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--gutter);
+  height: 1px;
+  background: var(--edge);
+}
+
+.channel-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  align-items: center;
+}
+
+.hint {
+  margin-top: 0.25rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  text-wrap: balance;
+}
+
+.channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 1;
+  grid-column: 2;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.hint + .channel-actions {
+  grid-row: 1 / span 2;
+}
+
+.channel-actions .button-primary {
+  min-width: 11rem;
+}
+
+.channel-top .notice {
+  grid-column: 1 / -1;
+}
+
+.accounts {
+  margin: 0.375rem 0 -0.5rem calc(var(--gutter) * -1);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1rem;
+  align-items: baseline;
+}
+
+.row-name {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.row[data-off="true"] .row-name {
+  color: var(--soft);
+}
+
+.row .chip {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.row-id {
+  grid-column: 1;
+  color: var(--soft);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.row-text {
+  grid-column: 1 / -1;
+  max-width: 32rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.row-text[data-tone="bad"] {
+  color: var(--accent);
+}
+
+.row-id + .chip + .row-text {
+  margin-top: 0.375rem;
+}
+
+.row-action {
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+}
+
+/* The line. Each block draws its own piece, so it ends where the last account is attached. */
+
+.origin::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-middle) - 0.5rem);
+  left: calc(var(--line-x) + 1px - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.origin[data-trunk="through"]::before,
+.channel[data-trunk="through"]::before,
+.channel[data-trunk="end"] .channel-top::before,
+.row:not([data-trunk="none"])::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--line-x);
+  width: 2px;
+  background: var(--ink);
+}
+
+.origin[data-trunk="through"]::before {
+  top: var(--row-middle);
+}
+
+.channel[data-trunk="end"] .channel-top::before {
+  top: -1.5rem;
+  bottom: -0.375rem;
+  left: calc(var(--line-x) - var(--gutter));
+}
+
+.row[data-trunk="end"]::before {
+  bottom: auto;
+  height: calc(var(--row-middle) + 1px);
+}
+
+.branch {
+  position: absolute;
+  top: calc(var(--row-middle) - 0.5rem);
+  left: calc(var(--line-x) + 1px);
+  overflow: visible;
+}
+
+.wire,
+.stop {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.stop {
+  stroke: var(--accent);
+}
+
+.node {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.branch[data-line="whole"] .node {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.branch[data-line="none"] .node {
+  stroke: var(--control-edge);
+}
+
+/* Page picker: choosing a Page draws the line up to it. */
+
+.options {
+  min-width: 0;
+  border: 0;
+}
+
+.option {
+  cursor: pointer;
+}
+
+.option[data-off="true"] {
+  cursor: default;
+}
+
+.option input {
+  position: absolute;
+  top: calc(var(--row-middle) - 0.625rem);
+  left: calc(var(--gutter) - 1.875rem);
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  cursor: inherit;
+}
+
+.option::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-middle) - 1px);
+  left: var(--line-x);
+  width: calc(var(--gutter) - 1.875rem - var(--line-x));
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.option[data-chosen="true"]::after {
+  transform: none;
+}
+
+.picker-note {
+  max-width: 36rem;
+  padding: 0.75rem 0 0 var(--gutter);
+  color: var(--soft);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.picker-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem calc(var(--pad) * -1) 0;
+  padding: 1rem var(--pad) 1rem calc(var(--pad) + var(--gutter));
+  background: var(--surface);
+  border-top: 1px solid var(--edge);
+  border-radius: 0 0 1rem 1rem;
+}
+
+@media (max-width: 36rem) {
+  :root {
+    --pad: 1rem;
+    --gutter: 3.125rem;
+    --line-x: 0.25rem;
+  }
+
+  .channel-top,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .channel-actions,
+  .hint + .channel-actions {
+    grid-row: auto;
+    grid-column: 1;
+    margin-top: 0.75rem;
+  }
+
+  .row .chip {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
+    margin-top: 0.375rem;
+  }
+
+  .picker-bar {
+    padding-left: var(--pad);
+  }
+}
+
+/* Only transforms and opacity move, and with reduced motion only opacity does. */
+
+.row[data-fresh="true"] .node {
+  animation: appear 200ms var(--ease) 180ms backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition:
+      background-color 140ms,
+      border-color 140ms,
+      transform 120ms var(--ease);
+  }
+
+  .button:not([aria-disabled="true"]):active {
+    transform: translateY(1px);
+  }
+
+  .option::after {
+    transition: transform 180ms var(--ease);
+  }
+
+  .row[data-fresh="true"] .wire {
+    animation: reach 260ms var(--ease) backwards;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reach {
+  from {
+    transform: scaleX(0);
+  }
+}

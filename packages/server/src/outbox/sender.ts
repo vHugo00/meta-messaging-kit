@@ -1,0 +1,166 @@
+import {
+  type Channel,
+  classifyMetaError,
+  type DeliveryState,
+  errors,
+  GraphApiError,
+  instagram,
+  type Json,
+  messenger,
+  whatsapp,
+} from '@meta-messaging-kit/core'
+import { blockConnection, requireReauth, sendRefusal } from '../connections/state.ts'
+import { type AppContext, graphClient, tokenContext } from '../context.ts'
+import {
+  type Commit,
+  createQueueWorker,
+  type FailureDecision,
+  type Job,
+  type QueueWorker,
+  type QueueWorkerOptions,
+} from '../queue/worker.ts'
+import { applyEarlyReceipts, eraseMessage, lockMessages } from '../receipts.ts'
+import { VaultError } from '../vault.ts'
+
+class SendRefused extends Error {
+  override readonly name = 'SendRefused'
+  readonly reason: string
+
+  constructor(reason: string) {
+    super(`send refused: ${reason}`)
+    this.reason = reason
+  }
+}
+
+interface SendFailure extends FailureDecision {
+  errorCode: number | null
+  /** Set when the failure is about the connection, so the next message would fail too. */
+  connection?: 'blocked' | 'needs_reauth'
+}
+
+/** The retry policy of the outbox: `classifyMetaError` decides, nothing is guessed here. */
+export function classifySendFailure(error: unknown, channel: Channel): SendFailure {
+  const errorCode = error instanceof GraphApiError ? error.code : null
+  if (error instanceof SendRefused) return { action: 'dead', reason: error.reason, errorCode }
+  if (error instanceof VaultError) {
+    return { action: 'dead', reason: `vault_${error.reason}`, errorCode }
+  }
+  const { action, reason } = classifyMetaError(error, { channel, operation: 'send' })
+  switch (action) {
+    case 'retry':
+      return { action: 'retry', reason, errorCode }
+    case 'retry_later':
+      // Meta asked for a slower pace. Dropping here would lose a message that delivers later.
+      return { action: 'retry', reason, minDelayMs: errors.RETRY_LATER_MIN_MS, errorCode }
+    case 'fail':
+      return { action: 'dead', reason, errorCode }
+    case 'suspend':
+      return { action: 'dead', reason, errorCode, connection: 'blocked' }
+    case 'reauthorize':
+      return { action: 'dead', reason, errorCode, connection: 'needs_reauth' }
+  }
+}
+
+async function send(ctx: AppContext, job: Job): Promise<string | null> {
+  const [connection] = await ctx.sql<
+    {
+      external_account_id: string
+      encrypted_token: string | null
+      status: string
+      status_reason: string | null
+    }[]
+  >`
+    select external_account_id, encrypted_token, status, status_reason from connections
+    where id = ${job.connectionId} and account_id = ${job.accountId}`
+  if (!connection) throw new SendRefused('connection_not_active')
+  // The status may have changed while the message waited in the queue.
+  const payload = job.payload as Json
+  const refusal = sendRefusal(connection, payload.type === 'template')
+  if (refusal !== null) throw new SendRefused(refusal)
+  if (connection.encrypted_token === null) throw new SendRefused('connection_not_active')
+  const token = ctx.vault.decrypt(connection.encrypted_token, tokenContext(job.connectionId))
+  const client = graphClient(ctx, token)
+  if (job.channel === 'whatsapp') {
+    const result = await whatsapp.sendMessage(client, connection.external_account_id, payload)
+    return result.messageId
+  }
+  const pages = job.channel === 'instagram' ? instagram : messenger
+  return (await pages.sendMessage(client, payload)).messageId
+}
+
+/**
+ * A 2xx from Meta means accepted, not delivered: `sent` until a receipt says more. On Page
+ * channels a receipt covers what was sent up to a time, and only the echo brings the time Meta
+ * gave to this message. Until it comes the message has a later one, or the customer reading the
+ * message before it would count as reading this one too.
+ */
+function recordSent(job: Job, externalId: string | null): Commit {
+  return async (tx) => {
+    if (job.messageId === null) return
+    if (externalId !== null) await lockMessages(tx, job, [externalId])
+    await tx`
+      select 1 from conversations
+      where id = (
+        select conversation_id from messages
+        where id = ${job.messageId} and account_id = ${job.accountId}
+      )
+      for update`
+    // The echo webhook can win the race against this write and store its own row for the same
+    // id. That row is the duplicate: keep ours, with all that happened to the other.
+    const [echoed] = await tx<
+      {
+        status: DeliveryState
+        error_code: number | null
+        error_reason: string | null
+        reaction: string | null
+        deleted_at: Date | null
+        occurred_at: Date
+      }[]
+    >`
+      delete from messages
+      where account_id = ${job.accountId} and channel = ${job.channel}
+        and external_id = ${externalId} and id <> ${job.messageId}
+      returning status, error_code, error_reason, reaction, deleted_at, occurred_at`
+    await tx`
+      update messages
+      set status = ${echoed?.status ?? 'sent'}, error_code = ${echoed?.error_code ?? null},
+          error_reason = ${echoed?.error_reason ?? null}, reaction = ${echoed?.reaction ?? null},
+          external_id = ${externalId},
+          occurred_at = ${echoed?.occurred_at ?? tx`now()`}, updated_at = now()
+      where id = ${job.messageId} and account_id = ${job.accountId} and status = 'queued'`
+    if (externalId === null) return
+    const message = { accountId: job.accountId, channel: job.channel, externalId }
+    if (echoed?.deleted_at) await eraseMessage(tx, message)
+    await applyEarlyReceipts(tx, message)
+  }
+}
+
+export function createOutboxWorker(
+  ctx: AppContext,
+  overrides: Partial<QueueWorkerOptions> = {},
+): QueueWorker {
+  return createQueueWorker({
+    sql: ctx.sql,
+    queue: 'outbox',
+    log: ctx.log,
+    concurrency: ctx.env.WORKER_CONCURRENCY,
+    pollMs: ctx.env.WORKER_POLL_MS,
+    maxAttempts: ctx.env.QUEUE_MAX_ATTEMPTS,
+    handle: async (job) => recordSent(job, await send(ctx, job)),
+    classify: (error, job) => classifySendFailure(error, job.channel),
+    async onDead(tx, job, error) {
+      const { reason, errorCode, connection } = classifySendFailure(error, job.channel)
+      if (job.messageId !== null) {
+        await tx`
+          update messages
+          set status = 'failed', error_reason = ${reason}, error_code = ${errorCode},
+              updated_at = now()
+          where id = ${job.messageId} and account_id = ${job.accountId} and status = 'queued'`
+      }
+      const refusal = { reason, at: job.claimedAt }
+      if (connection === 'blocked') await blockConnection(tx, job, refusal)
+      if (connection === 'needs_reauth') await requireReauth(tx, job, refusal)
+    },
+    ...overrides,
+  })
+}
