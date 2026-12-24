@@ -187,6 +187,8 @@ Cuidados:
 
 **O que este kit faz.** O leitor é `parsePageWebhook`, em [`packages/core/src/pages/webhook.ts`](../packages/core/src/pages/webhook.ts), o mesmo para Instagram e Messenger. Ele lê todos os anexos, aceita `timestamp` em segundos ou milissegundos e nunca lança erro: o que não reconhece volta como evento `unknown` ou `unsupported`, com o conteúdo cru. O servidor de exemplo grava a referência do anexo como veio. Ele não baixa nem guarda o arquivo, então a URL expira ([capítulo 17](17-checklist-de-producao.md)).
 
+**Mensagem editada.** O kit só recebe edição no Messenger e na coexistência do WhatsApp. O Instagram não tem esse aviso na lista de webhooks da documentação, então o texto gravado fica como chegou.
+
 ### Nome e foto de quem escreveu
 
 ```
@@ -195,7 +197,9 @@ GET /vXX.0/ID_DA_PESSOA?fields=name,username,profile_pic
 
 Com o app em modo de desenvolvimento, essa consulta falha para quem não é testador do app. Não é defeito: depois do acesso avançado passa a funcionar. Trate a falha e mostre o contato sem nome.
 
-No kit, `getUserProfile` devolve vazio em vez de lançar erro quando a Meta recusa. O servidor de exemplo não chama essa função: o nome do contato é o que veio no evento, quando veio.
+No kit, `getUserProfile` devolve vazio em vez de lançar erro quando a Meta recusa. O servidor de exemplo pergunta fora do webhook, para a mensagem não esperar pelo nome: a cada 15 segundos, `lookupNames`, em [`packages/server/src/connections/names.ts`](../packages/server/src/connections/names.ts), pega até 20 conversas sem nome e grava `contact_name` e `contact_username`. Se a Meta recusar, tenta de novo depois de 5 minutos, 1 hora e 1 dia, e para. Conectar a conta de novo recomeça a contagem, que é o que você faz depois de o acesso avançado sair. A foto não é gravada, porque a URL expira.
+
+> **Da documentação.** A Meta só responde sobre quem já escreveu para a conta, ou tocou numa pergunta inicial ou no menu ([perfil no Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/user-profile)). Um comentário não basta.
 
 ## Enviar
 

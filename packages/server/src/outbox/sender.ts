@@ -11,6 +11,7 @@ import {
 } from '@meta-messaging-kit/core'
 import { blockConnection, requireReauth, sendRefusal } from '../connections/state.ts'
 import { type AppContext, graphClient, tokenContext } from '../context.ts'
+import type { Tx } from '../db.ts'
 import {
   type Commit,
   createQueueWorker,
@@ -114,18 +115,24 @@ function recordSent(job: Job, externalId: string | null): Commit {
         error_reason: string | null
         reaction: string | null
         deleted_at: Date | null
+        edited_at: Date | null
+        content: Json
         occurred_at: Date
       }[]
     >`
       delete from messages
       where account_id = ${job.accountId} and channel = ${job.channel}
         and external_id = ${externalId} and id <> ${job.messageId}
-      returning status, error_code, error_reason, reaction, deleted_at, occurred_at`
+      returning status, error_code, error_reason, reaction, deleted_at, edited_at,
+        content, occurred_at`
     await tx`
       update messages
       set status = ${echoed?.status ?? 'sent'}, error_code = ${echoed?.error_code ?? null},
           error_reason = ${echoed?.error_reason ?? null}, reaction = ${echoed?.reaction ?? null},
-          external_id = ${externalId},
+          external_id = ${externalId}, edited_at = ${echoed?.edited_at ?? null},
+          content = case when ${echoed?.edited_at != null}
+                         then ${JSON.stringify(echoed?.content ?? null)}::text::jsonb
+                         else content end,
           occurred_at = ${echoed?.occurred_at ?? tx`now()`}, updated_at = now()
       where id = ${job.messageId} and account_id = ${job.accountId} and status = 'queued'`
     if (externalId === null) return
@@ -133,6 +140,26 @@ function recordSent(job: Job, externalId: string | null): Commit {
     if (echoed?.deleted_at) await eraseMessage(tx, message)
     await applyEarlyReceipts(tx, message)
   }
+}
+
+/**
+ * The rest of a text whose beginning was refused, or the caption of a file that did not go,
+ * makes no sense alone. The lane is held by the part that failed, so none of them is on its way.
+ */
+async function cancelNextParts(tx: Tx, job: Job): Promise<void> {
+  await tx`
+    with cancelled as (
+      update outbox o
+      set state = 'dead', finished_at = now(), last_error = 'earlier_part_failed'
+      from outbox failed
+      where failed.id = ${job.id} and failed.account_id = ${job.accountId}
+        and o.account_id = failed.account_id and o.idempotency_key = failed.idempotency_key
+        and o.part > failed.part and o.state = 'pending'
+      returning o.message_id
+    )
+    update messages set status = 'failed', error_reason = 'earlier_part_failed', updated_at = now()
+    where account_id = ${job.accountId} and status = 'queued'
+      and id in (select message_id from cancelled)`
 }
 
 export function createOutboxWorker(
@@ -157,6 +184,7 @@ export function createOutboxWorker(
               updated_at = now()
           where id = ${job.messageId} and account_id = ${job.accountId} and status = 'queued'`
       }
+      await cancelNextParts(tx, job)
       const refusal = { reason, at: job.claimedAt }
       if (connection === 'blocked') await blockConnection(tx, job, refusal)
       if (connection === 'needs_reauth') await requireReauth(tx, job, refusal)

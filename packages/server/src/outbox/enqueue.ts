@@ -4,7 +4,7 @@ import type { AppContext } from '../context.ts'
 import { laneKey } from '../inbox/ingest.ts'
 import { upsertConversation } from '../messages.ts'
 import { sha256Hex } from '../security.ts'
-import { composePayload, outboundKind, recipientCandidates, type SendRequest } from './compose.ts'
+import { composeParts, outboundKind, recipientCandidates, type SendRequest } from './compose.ts'
 
 // The message waits in a queue before it reaches Meta, so the window is treated as closed a
 // little early.
@@ -18,7 +18,7 @@ export interface MessageView {
 }
 
 export type EnqueueResult =
-  | { outcome: 'queued' | 'replayed'; message: MessageView }
+  | { outcome: 'queued' | 'replayed'; parts: [MessageView, ...MessageView[]] }
   | { outcome: 'key_reused' | 'connection_not_found' | 'connection_not_active' }
   | { outcome: 'connection_blocked'; reason: string | null }
   | { outcome: 'refused'; reason: string; alternative: string | null }
@@ -31,24 +31,32 @@ interface ExistingRow {
   error_reason: string | null
 }
 
-async function findByKey(ctx: AppContext, key: string): Promise<ExistingRow | null> {
-  const [row] = await ctx.sql<ExistingRow[]>`
+type ExistingRows = [ExistingRow, ...ExistingRow[]]
+
+/** Every message the request became, in order. */
+async function findByKey(ctx: AppContext, key: string): Promise<ExistingRows | null> {
+  const [first, ...rest] = await ctx.sql<ExistingRow[]>`
     select o.request_hash, m.id, m.status, m.external_id, m.error_reason
     from outbox o join messages m on m.id = o.message_id
-    where o.account_id = ${ctx.accountId} and o.idempotency_key = ${key}`
-  return row ?? null
+    where o.account_id = ${ctx.accountId} and o.idempotency_key = ${key}
+    order by o.part`
+  return first === undefined ? null : [first, ...rest]
 }
 
-function replay(existing: ExistingRow, requestHash: string): EnqueueResult {
-  if (existing.request_hash !== requestHash) return { outcome: 'key_reused' }
+function view(row: ExistingRow): MessageView {
+  return {
+    id: row.id,
+    status: row.status,
+    externalId: row.external_id,
+    errorReason: row.error_reason,
+  }
+}
+
+function replay([first, ...rest]: ExistingRows, requestHash: string): EnqueueResult {
+  if (first.request_hash !== requestHash) return { outcome: 'key_reused' }
   return {
     outcome: 'replayed',
-    message: {
-      id: existing.id,
-      status: existing.status,
-      externalId: existing.external_id,
-      errorReason: existing.error_reason,
-    },
+    parts: [view(first), ...rest.map(view)],
   }
 }
 
@@ -98,7 +106,7 @@ export async function enqueueMessage(
     return { outcome: 'refused', reason: decision.reason, alternative: decision.alternative }
   }
 
-  const payload = composePayload(connection.channel, request, decision.tag)
+  const parts = composeParts(connection.channel, request, decision.tag)
   const contactId = conversation?.contact_external_id ?? candidates[0] ?? request.to
   const lane = laneKey(connection.id, contactId)
 
@@ -111,31 +119,38 @@ export async function enqueueMessage(
         contactId,
         at: new Date(),
       })
-      const [message] = await tx<{ id: string }[]>`
-      insert into messages
-        (account_id, connection_id, conversation_id, channel, direction, type, content, status)
-      values
-        (${ctx.accountId}, ${connection.id}, ${conversationId}, ${connection.channel},
-         'outbound', ${request.message.type},
-         ${JSON.stringify({ content: request.message })}::text::jsonb, 'queued')
-      returning id`
-      if (!message) throw new Error('message insert returned nothing')
       await tx`
       insert into queue_lanes (queue, account_id, lane_key)
       values ('outbox', ${ctx.accountId}, ${lane})
       on conflict do nothing`
-      const inserted = await tx`
-      insert into outbox
-        (account_id, connection_id, message_id, channel, idempotency_key, request_hash,
-         lane_key, payload)
-      values
-        (${ctx.accountId}, ${connection.id}, ${message.id}, ${connection.channel},
-         ${idempotencyKey}, ${requestHash}, ${lane}, ${JSON.stringify(payload)}::text::jsonb)
-      on conflict (account_id, idempotency_key) do nothing
-      returning id`
-      // Two requests with the same key raced: the loser rolls back and answers with the winner.
-      if (inserted.length === 0) throw new DuplicateKey()
-      return message.id
+      const ids: string[] = []
+      for (const [part, { message, payload }] of parts.entries()) {
+        // The transaction has a single `now()`: a millisecond apart keeps the parts in order.
+        const [stored] = await tx<{ id: string }[]>`
+          insert into messages
+            (account_id, connection_id, conversation_id, channel, direction, type, content,
+             status, occurred_at)
+          values
+            (${ctx.accountId}, ${connection.id}, ${conversationId}, ${connection.channel},
+             'outbound', ${message.type}, ${JSON.stringify({ content: message })}::text::jsonb,
+             'queued', now() + ${part} * interval '1 millisecond')
+          returning id`
+        if (!stored) throw new Error('message insert returned nothing')
+        const inserted = await tx`
+          insert into outbox
+            (account_id, connection_id, message_id, channel, idempotency_key, request_hash, part,
+             lane_key, payload)
+          values
+            (${ctx.accountId}, ${connection.id}, ${stored.id}, ${connection.channel},
+             ${idempotencyKey}, ${requestHash}, ${part}, ${lane},
+             ${JSON.stringify(payload)}::text::jsonb)
+          on conflict (account_id, idempotency_key, part) do nothing
+          returning id`
+        // Two requests with the same key raced: the loser rolls back and answers with the winner.
+        if (inserted.length === 0) throw new DuplicateKey()
+        ids.push(stored.id)
+      }
+      return ids
     })
     .catch((error: unknown) => {
       if (error instanceof DuplicateKey) return null
@@ -147,10 +162,11 @@ export async function enqueueMessage(
     if (!winner) throw new Error('idempotency key vanished')
     return replay(winner, requestHash)
   }
-  return {
-    outcome: 'queued',
-    message: { id: queued, status: 'queued', externalId: null, errorReason: null },
-  }
+  const [first, ...rest] = queued.map(
+    (id): MessageView => ({ id, status: 'queued', externalId: null, errorReason: null }),
+  )
+  if (first === undefined) throw new Error('nothing was queued')
+  return { outcome: 'queued', parts: [first, ...rest] }
 }
 
 class DuplicateKey extends Error {}

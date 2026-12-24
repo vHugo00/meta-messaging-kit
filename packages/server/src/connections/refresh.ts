@@ -126,12 +126,12 @@ export async function housekeeping(ctx: AppContext): Promise<void> {
     delete from inbox
     where account_id = ${ctx.accountId} and state = 'done'
       and finished_at < now() - ${ctx.env.INBOX_RETENTION_DAYS} * interval '1 day'`
-  // Meta tries to deliver a message for up to 7 days. A deletion waits longer than that.
+  // Meta tries to deliver a message for up to 7 days. What changes it waits longer than that.
   await ctx.sql`
     delete from pending_statuses
     where account_id = ${ctx.accountId}
-      and created_at < now() - case status when 'deleted' then interval '8 days'
-                                           else interval '1 day' end`
+      and created_at < now() - case when status in ('deleted', 'edited', 'reaction')
+                                     then interval '8 days' else interval '1 day' end`
   await ctx.sql`
     delete from oauth_nonces
     where account_id = ${ctx.accountId} and expires_at < now() - interval '1 day'`

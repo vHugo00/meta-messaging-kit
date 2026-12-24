@@ -128,6 +128,11 @@ export async function eraseMessage(tx: Tx, message: MessageRef): Promise<void> {
     where account_id = ${message.accountId} and channel = ${message.channel}
       and external_id = ${message.externalId}
     returning id`
+  // Whatever it was changed to is gone too.
+  await tx`
+    delete from pending_statuses
+    where account_id = ${message.accountId} and channel = ${message.channel}
+      and external_id = ${message.externalId} and status = 'edited'`
   if (erased.length > 0) {
     // The body sent to Meta is a second copy of the text. The idempotency check uses its hash.
     await tx`
@@ -139,6 +144,62 @@ export async function eraseMessage(tx: Tx, message: MessageRef): Promise<void> {
   await tx`
     insert into pending_statuses (account_id, channel, external_id, status)
     values (${message.accountId}, ${message.channel}, ${message.externalId}, 'deleted')`
+}
+
+/** News about what a message says or got, not about its delivery. */
+export interface MessageChange extends MessageRef {
+  connectionId: string
+  kind: 'edited' | 'reaction'
+  /** The new text, or the emoji. `null` when the reaction was taken back. */
+  value: string | null
+  at: Date
+}
+
+/** Applies an edit or a reaction, or sets it aside when its message is not stored yet. */
+export async function applyChange(tx: Tx, change: MessageChange): Promise<void> {
+  if (await changeMessage(tx, change)) return
+  await tx`
+    insert into pending_statuses
+      (account_id, connection_id, channel, external_id, status, value, occurred_at)
+    select ${change.accountId}, ${change.connectionId}, ${change.channel}, ${change.externalId},
+           ${change.kind}, ${change.value}, ${change.at}
+    where not exists (
+      select 1 from pending_statuses
+      where account_id = ${change.accountId} and channel = ${change.channel}
+        and external_id = ${change.externalId} and status = 'deleted'
+    )`
+}
+
+/** Answers `false` when the message is not stored. */
+async function changeMessage(
+  tx: Tx,
+  change: Omit<MessageChange, 'connectionId'>,
+): Promise<boolean> {
+  const [message] = await tx<{ id: string }[]>`
+    select id from messages
+    where account_id = ${change.accountId} and channel = ${change.channel}
+      and external_id = ${change.externalId}
+    for update`
+  if (!message) return false
+  if (change.kind === 'reaction') {
+    await tx`
+      update messages set reaction = ${change.value}, updated_at = now()
+      where id = ${message.id} and account_id = ${change.accountId}`
+    return true
+  }
+  // What a person edits is the text, or the caption of a file. Anything else stays as it was.
+  await tx`
+    update messages
+    set content = jsonb_set(
+          content,
+          case when content #>> '{content,type}' = 'text' then '{content,text}'::text[]
+               else '{content,caption}'::text[] end,
+          to_jsonb(${change.value ?? ''}::text)),
+        edited_at = ${change.at}, updated_at = now()
+    where id = ${message.id} and account_id = ${change.accountId} and deleted_at is null
+      and (edited_at is null or edited_at <= ${change.at})
+      and content #>> '{content,type}' in ('text', 'image', 'video', 'document')`
+  return true
 }
 
 export interface Watermark {
@@ -177,13 +238,25 @@ export async function applyWatermark(tx: Tx, watermark: Watermark): Promise<void
  * its time, with `lockMessages` taken and the conversation row held.
  */
 export async function applyEarlyReceipts(tx: Tx, message: MessageRef): Promise<void> {
-  const held = await tx<{ status: DeliveryState | 'deleted'; error_code: number | null }[]>`
+  const held = await tx<
+    {
+      id: string
+      status: DeliveryState | 'deleted' | 'edited' | 'reaction'
+      error_code: number | null
+      value: string | null
+      occurred_at: Date | null
+    }[]
+  >`
     delete from pending_statuses
     where account_id = ${message.accountId} and channel = ${message.channel}
       and external_id = ${message.externalId}
-    returning status, error_code`
-  for (const { status, error_code: errorCode } of held) {
+    returning id, status, error_code, value, occurred_at`
+  // DELETE returns them in no particular order.
+  held.sort((a, b) => Number(a.id) - Number(b.id))
+  for (const { status, error_code: errorCode, value, occurred_at: at } of held) {
     if (status === 'deleted') await eraseMessage(tx, message)
+    else if (status === 'edited' || status === 'reaction')
+      await changeMessage(tx, { ...message, kind: status, value, at: at ?? new Date() })
     else await applyState(tx, { ...message, state: status, errorCode })
   }
   await tx`

@@ -397,6 +397,79 @@ describe.skipIf(databaseUrl === null)('receipts', () => {
     })
   })
 
+  describe('edits and reactions', () => {
+    const at = Date.now()
+    const original = {
+      ...fromPerson('messenger', at),
+      message: { mid: 'm_EDITED', text: 'See you at 3' },
+    }
+    const edit = (text: string, count: number) => ({
+      ...fromPerson('messenger', at + count * 1000),
+      message_edit: { mid: 'm_EDITED', text, num_edit: count },
+    })
+    const loved = {
+      ...fromPerson('messenger', at),
+      reaction: { mid: 'm_EDITED', action: 'react', reaction: 'love', emoji: '\u2764' },
+    }
+    const stored = () =>
+      h.sql`
+        select content #>> '{content,text}' as text, edited_at is not null as edited, reaction
+        from messages where external_id = 'm_EDITED'`
+
+    beforeEach(() => connectPage('messenger'))
+
+    it('changes the text, and an older edit that comes late does not take it back', async () => {
+      await receive('messenger', original)
+      await receive('messenger', edit('See you at 5', 2))
+      await receive('messenger', edit('See you at 4', 1))
+      expect(await stored()).toEqual([{ text: 'See you at 5', edited: true, reaction: null }])
+    })
+
+    it('waits for the message when it comes first', async () => {
+      await receive('messenger', edit('See you at 5', 1))
+      await receive('messenger', loved)
+      await receive('messenger', original)
+      expect(await stored()).toEqual([{ text: 'See you at 5', edited: true, reaction: '\u2764' }])
+      expect(await h.sql`select 1 from pending_statuses`).toHaveLength(0)
+    })
+
+    it('does not bring a deleted message back', async () => {
+      await receive('messenger', original)
+      await h.sql`
+        update messages set deleted_at = now(), content = '{"content":{"type":"deleted"}}'
+        where external_id = 'm_EDITED'`
+      await receive('messenger', edit('See you at 5', 1))
+      expect(await stored()).toEqual([{ text: null, edited: false, reaction: null }])
+    })
+
+    it('keeps no text of a message deleted before it was stored', async () => {
+      const deletion = {
+        ...fromPerson('messenger', at),
+        message: { mid: 'm_EDITED', is_deleted: true },
+      }
+      await receive('messenger', edit('My password', 1))
+      await receive('messenger', deletion)
+      await receive('messenger', edit('My password again', 2))
+      expect(await h.sql`select status, value from pending_statuses`).toEqual([
+        { status: 'deleted', value: null },
+      ])
+      await receive('messenger', original)
+      expect(await stored()).toEqual([{ text: null, edited: false, reaction: null }])
+    })
+
+    it('keeps the edit made while the send was not recorded yet', async () => {
+      const [page] = await h.sql<{ id: string }[]>`select id from connections`
+      h.graph.on('POST', 'me/messages', async () => {
+        await receive('messenger', echo('messenger', 'm_EDITED', at))
+        await receive('messenger', edit('Fixed', 1))
+        return { body: { recipient_id: PERSON, message_id: 'm_EDITED' } }
+      })
+      await queue(page?.id ?? '', PERSON, 'Fxied')
+      await outbox()
+      expect(await stored()).toEqual([{ text: 'Fixed', edited: true, reaction: null }])
+    })
+  })
+
   it('does not lose a reaction processed at the same instant the send is recorded', async () => {
     const connectionId = await connectPage('messenger')
     const at = Date.now()

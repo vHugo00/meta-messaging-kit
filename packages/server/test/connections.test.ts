@@ -431,17 +431,20 @@ describe.skipIf(databaseUrl === null)('connections', () => {
     }
   })
 
-  it('waits for a deleted message as long as Meta may still deliver it', async () => {
-    for (const age of ['7 days', '9 days']) {
-      await h.sql`
+  it.each(['deleted', 'edited', 'reaction'])(
+    'waits for the message of a pending %s as long as Meta may still deliver it',
+    async (status) => {
+      for (const age of ['7 days', '9 days']) {
+        await h.sql`
         insert into pending_statuses (account_id, channel, external_id, status, created_at)
-        values (${h.ctx.accountId}, 'whatsapp', ${age}, 'deleted', now() - ${age}::interval)`
-    }
-    await housekeeping(h.ctx)
-    expect(await h.sql`select external_id from pending_statuses`).toEqual([
-      { external_id: '7 days' },
-    ])
-  })
+        values (${h.ctx.accountId}, 'whatsapp', ${age}, ${status}, now() - ${age}::interval)`
+      }
+      await housekeeping(h.ctx)
+      expect(await h.sql`select external_id from pending_statuses`).toEqual([
+        { external_id: '7 days' },
+      ])
+    },
+  )
 
   describe('compliance callbacks', () => {
     const form = (signedRequest: string) => ({
@@ -492,6 +495,26 @@ describe.skipIf(databaseUrl === null)('connections', () => {
     it('deletes the connections of that person with their messages, and nothing else', async () => {
       const { mine, theirs } = await seedTwoPeople()
       expect(await count('messages', mine)).toBe(1)
+      // The new text of a message that never got here.
+      await h.postWebhook('messenger', {
+        object: 'page',
+        entry: [
+          {
+            id: PAGE_ID,
+            time: Date.now(),
+            messaging: [
+              {
+                sender: { id: '600000000000001' },
+                recipient: { id: PAGE_ID },
+                timestamp: Date.now(),
+                message_edit: { mid: 'm_NEVER_SEEN', text: 'private too', num_edit: 1 },
+              },
+            ],
+          },
+        ],
+      })
+      await createInboxWorker(h.ctx).drain()
+      expect(await count('pending_statuses', mine)).toBe(1)
 
       const response = await h.app.inject({
         method: 'POST',
@@ -507,7 +530,7 @@ describe.skipIf(databaseUrl === null)('connections', () => {
 
       const left = await connections()
       expect(left.map((row) => row.id)).toEqual([theirs])
-      for (const table of ['messages', 'conversations', 'inbox', 'outbox']) {
+      for (const table of ['messages', 'conversations', 'inbox', 'outbox', 'pending_statuses']) {
         expect(await count(table, mine)).toBe(0)
       }
       expect(
