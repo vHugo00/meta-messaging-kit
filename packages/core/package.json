@@ -2,9 +2,30 @@
   "name": "@meta-messaging-kit/core",
   "version": "0.1.0",
   "description": "Runtime agnostic building blocks for the official Meta messaging APIs: WhatsApp Cloud API, Instagram Messaging and Messenger.",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-cloud-api",
+    "instagram",
+    "messenger",
+    "meta",
+    "graph-api",
+    "webhook",
+    "embedded-signup"
+  ],
+  "homepage": "https://github.com/vHugo00/meta-messaging-kit#readme",
+  "bugs": "https://github.com/vHugo00/meta-messaging-kit/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vHugo00/meta-messaging-kit.git",
+    "directory": "packages/core"
+  },
+  "author": "Vitor Hugo",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22"
   },
@@ -68,7 +89,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "prepack": "pnpm build"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
