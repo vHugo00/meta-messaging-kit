@@ -1,3 +1,5 @@
+Português · [English](en/09-whatsapp-messages.md)
+
 # 09. WhatsApp: mensagens, mídia, limites e qualidade
 
 ## Enviar

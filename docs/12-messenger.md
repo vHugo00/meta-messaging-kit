@@ -1,3 +1,5 @@
+Português · [English](en/12-messenger.md)
+
 # 12. Messenger
 
 O Messenger usa o mesmo app, o mesmo login e o mesmo token de Página do Instagram. Leia o [capítulo 11](11-instagram.md) primeiro: a conexão (login, `state`, busca das Páginas, escolha, assinatura do webhook) é idêntica. Aqui fica só o que muda.
@@ -230,7 +232,7 @@ Para você saber que existe e que este guia não cobre:
 |---|---|
 | `10` | Fora da janela de 24 horas, quase sempre. Leia o subcódigo |
 | `190` | Token inválido |
-| `190` / `460` | O cliente trocou a senha ou removeu o app |
+| `190` / `460` | O cliente trocou a senha. App removido é o `458` ([capítulo 14](14-tokens.md)) |
 | `551` | A pessoa não pode receber mensagens agora |
 | `100` | Parâmetro inválido. Leia `error_user_msg` |
 | `200` | Falta permissão, ou a Página não deu a função de mensagens ao usuário |

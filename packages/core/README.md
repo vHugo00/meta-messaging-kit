@@ -13,8 +13,8 @@ the data deletion callback.
 - No token, signature or personal data ever goes into an error message.
 
 The step by step guides (creating the app, permissions, App Review, each channel) are in
-Portuguese in
-[`docs/`](https://github.com/vHugo00/meta-messaging-kit/blob/main/docs/README.md).
+[English](https://github.com/vHugo00/meta-messaging-kit/blob/main/docs/en/README.md) and
+[Portuguese](https://github.com/vHugo00/meta-messaging-kit/blob/main/docs/README.md).
 
 ## Install
 

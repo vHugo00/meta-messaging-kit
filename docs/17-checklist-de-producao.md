@@ -1,3 +1,5 @@
+Português · [English](en/17-production-checklist.md)
+
 # 17. Checklist de produção
 
 Cada item aponta para o capítulo que explica. Os marcados com (vivido) são coisas que quebraram com a gente em produção.

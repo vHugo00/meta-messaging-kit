@@ -23,7 +23,8 @@ account stopped, why, and what to do about it.
 No token ever reaches this page. The code exchange and everything after it happen on the
 server.
 
-The step by step guides are in Portuguese in [`docs/`](../../docs/README.md).
+The step by step guides are in [English](../../docs/en/README.md) and
+[Portuguese](../../docs/README.md).
 
 ## Run it
 
@@ -99,7 +100,7 @@ gets the key, and with the key can send messages from every account you connecte
 
 Before opening the window the page asks where the number will be used. "On the phone and here"
 is coexistence: another `extras` in `FB.login`, no registration, and past chats imported by the
-server ([chapter 08](../../docs/08-whatsapp-conexao.md)). It was not tried with a real phone yet.
+server ([chapter 08](../../docs/en/08-whatsapp-connection.md)). It was not tried with a real phone yet.
 
 The ids are only hints. The server confirms them with Meta using the exchanged token before
 storing anything.

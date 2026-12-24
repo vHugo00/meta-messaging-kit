@@ -1,3 +1,5 @@
+Português · [English](en/01-overview.md)
+
 # 01. Visão geral e qual API escolher
 
 ## O que são os três canais

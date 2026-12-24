@@ -1,3 +1,5 @@
+Português · [English](en/15-errors.md)
+
 # 15. Erros comuns da Graph
 
 ## Como ler um erro
@@ -170,7 +172,7 @@ Os significados de `132001` a `132018` são os da documentação. Tratamos a fai
 | Código | Significado real | O que fazer |
 |---|---|---|
 | `190` (HTTP 401) | Token inválido ou vencido | Marcar "precisa reconectar". Parar a fila |
-| `190`, subcódigo `460` | A pessoa trocou a senha, ou o app foi removido | Reconectar |
+| `190`, subcódigo `460` | A pessoa trocou a senha. App removido é o `458` ([capítulo 14](14-tokens.md)) | Reconectar |
 | `102` | A sessão de login por trás do token acabou | Reconectar |
 | `4`, `17`, `32`, `613` | Limite de taxa do app, do usuário ou da Página | Esperar e repetir com intervalo |
 | `1`, `2` | Erro interno ou serviço indisponível | Passageiro |

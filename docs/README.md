@@ -1,3 +1,5 @@
+Português · [English](en/README.md)
+
 # Guia das APIs oficiais de mensagens da Meta
 
 Este guia é para quem vai conectar WhatsApp oficial, Instagram e Messenger no próprio sistema pela primeira vez. Ele conta o caminho inteiro: criar o app, pedir as permissões certas, passar no App Review, receber webhooks sem perder mensagem, enviar sem ser recusado e manter tudo no ar.
@@ -72,4 +74,4 @@ Os dois exemplos têm o próprio README, em inglês: [`packages/server/README.md
 - `SEU_APP_ID`, `SEU_APP_SECRET`, `SEU_TOKEN`, `ID_DA_WABA`, `ID_DO_NUMERO`, `ID_DA_PAGINA` e `ID_DA_CONFIGURACAO` são marcadores. Troque pelos seus.
 - `5511999999999` é um telefone de exemplo e `exemplo.com.br` é um domínio de exemplo.
 - `vXX.0` é a versão da Graph API. No kit ela é uma constante só (`GRAPH_API_VERSION`). No sistema de origem usamos a `v25.0`.
-- Token nunca vai na URL nos exemplos: vai no cabeçalho `Authorization: Bearer`. A exceção são as chamadas de troca de código, em que a própria Meta documenta o segredo do app na query. O capítulo 14 explica o cuidado.
+- Token nunca vai na URL nos exemplos: vai no cabeçalho `Authorization: Bearer`. As exceções são as chamadas de troca de código, em que a própria Meta documenta o segredo do app na query, e a `debug_token`, que recebe ali o token conferido. O capítulo 14 explica o cuidado.

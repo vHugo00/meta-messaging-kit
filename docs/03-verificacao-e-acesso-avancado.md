@@ -1,3 +1,5 @@
+Português · [English](en/03-verification-and-advanced-access.md)
+
 # 03. Verificação da empresa e acesso avançado
 
 Duas coisas separam um app de testes de um app que atende clientes: a empresa verificada e as permissões em acesso avançado. As duas demoram e nenhuma depende de código. Comece cedo.

@@ -1,3 +1,5 @@
+Português · [English](en/10-whatsapp-templates-and-pricing.md)
+
 # 10. WhatsApp: templates e preços
 
 ## O que é um template

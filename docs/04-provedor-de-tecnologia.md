@@ -1,3 +1,5 @@
+Português · [English](en/04-tech-provider.md)
+
 # 04. Virar Provedor de Tecnologia
 
 Provedor de Tecnologia (`Tech Provider`) é o nome que a Meta dá ao app que opera o WhatsApp de outras empresas. Se o seu sistema atende só os números da sua própria empresa, pule este capítulo.
