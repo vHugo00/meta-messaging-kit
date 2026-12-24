@@ -1,3 +1,5 @@
+Português · [English](en/16-compliance.md)
+
 # 16. Conformidade
 
 Aviso: este capítulo não é orientação jurídica. Ele mostra o que a Meta exige do app e os pontos da LGPD que tocam uma integração de mensagens. Seguir o que está aqui não garante adequação à lei. Consulte um profissional para o seu caso.

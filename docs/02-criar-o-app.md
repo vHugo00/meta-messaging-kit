@@ -1,3 +1,5 @@
+Português · [English](en/02-create-the-app.md)
+
 # 02. Criar o app e os produtos
 
 Um app só atende os três canais. O painel fica em `https://developers.facebook.com/apps`.

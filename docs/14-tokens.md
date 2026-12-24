@@ -1,3 +1,5 @@
+Português · [English](en/14-tokens.md)
+
 # 14. Tokens
 
 Token é o que mais derruba integração em silêncio. Ele vence, é revogado, e o seu sistema segue mostrando "Conectado".

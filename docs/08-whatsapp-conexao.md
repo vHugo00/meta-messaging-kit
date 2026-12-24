@@ -1,3 +1,5 @@
+Português · [English](en/08-whatsapp-connection.md)
+
 # 08. WhatsApp: conectar o número
 
 Este capítulo cobre o cadastro incorporado (`Embedded Signup`), o registro do número, o PIN, a coexistência com o app do celular e o que acontece quando a Meta ou o cliente desfazem a conexão.

@@ -1,3 +1,5 @@
+Português · [English](en/05-permissions.md)
+
 # 05. Permissões
 
 A regra de ouro: peça só o que o produto usa, e saiba dizer qual chamada da Graph usa cada permissão. O revisor do App Review procura exatamente essa ligação no vídeo.

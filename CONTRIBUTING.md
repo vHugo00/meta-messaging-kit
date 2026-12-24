@@ -40,7 +40,9 @@ Thanks for helping. A few rules keep this repository useful as a reference.
 
 ## Style
 
-- Code, identifiers and comments in English. The guide in `docs/` is in Brazilian Portuguese.
+- Code, identifiers and comments in English. The guide exists in Brazilian
+  Portuguese (`docs/`) and in English (`docs/en/`). A change in one goes into the other in the
+  same pull request. If you only write one of the two languages, say so and we translate it.
 - Comments only for Meta behaviour that is not obvious ("Meta does X, so we do Y").
 - Never use the em dash, and not the en dash either. Use a comma, a colon or a period.
 - In the guide, keep the difference visible between what was seen in production, what comes

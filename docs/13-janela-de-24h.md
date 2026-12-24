@@ -1,3 +1,5 @@
+Português · [English](en/13-24-hour-window.md)
+
 # 13. A janela de 24 horas e as marcações
 
 ## A regra

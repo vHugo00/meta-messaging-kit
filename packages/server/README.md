@@ -10,7 +10,7 @@ in order, an outbox that does not send twice, tokens that are encrypted and rene
 compliance callbacks.
 
 The step by step guides (creating the app, permissions, App Review, each channel) are in
-Portuguese in [`docs/`](../../docs/README.md).
+[English](../../docs/en/README.md) and [Portuguese](../../docs/README.md).
 
 ## Run it locally
 

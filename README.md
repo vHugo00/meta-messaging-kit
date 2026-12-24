@@ -11,7 +11,7 @@ through a Facebook Page, and Messenger. The knowledge comes from a system that r
 three channels in production; the code was rewritten from scratch for this repository, as a
 small library plus two runnable examples, next to a written guide to the whole process.
 
-O guia está em português do Brasil: comece por [`docs/README.md`](docs/README.md).
+The guide is available in [English](docs/en/README.md) and [Português](docs/README.md).
 
 <img src="docs/images/message-path.svg" width="100%" alt="Animation: messages from WhatsApp, Instagram and Messenger and comments from Facebook enter the kit, which checks the signature, drops repeats and keeps them in order before your app gets them. The answers go back the same way.">
 
@@ -44,31 +44,32 @@ The web example, with made up accounts. The line is cut where messages stop:
   <img src="packages/web/images/connections-light.png" width="440" alt="The web example with four accounts. A WhatsApp number and a Messenger Page are connected, a second WhatsApp number has its templates on hold because of the payment, and an Instagram account needs a new login.">
 </picture>
 
-## Guia em português
+## The guide
 
-The guide is written in Brazilian Portuguese, in the first person, and separates what happened
-in production from what only comes from Meta's documentation. Index:
-[`docs/README.md`](docs/README.md).
+Seventeen chapters, written in the first person. They separate what happened in production from
+what only comes from Meta's documentation. Start at [`docs/en/README.md`](docs/en/README.md).
 
-| Nº | Capítulo |
+| No. | Chapter |
 |---|---|
-| 01 | [Visão geral e qual API escolher](docs/01-visao-geral.md) |
-| 02 | [Criar o app e os produtos](docs/02-criar-o-app.md) |
-| 03 | [Verificação da empresa e acesso avançado](docs/03-verificacao-e-acesso-avancado.md) |
-| 04 | [Virar Provedor de Tecnologia](docs/04-provedor-de-tecnologia.md) |
-| 05 | [Permissões](docs/05-permissoes.md) |
-| 06 | [App Review](docs/06-app-review.md) |
-| 07 | [Webhooks](docs/07-webhooks.md) |
-| 08 | [WhatsApp: conectar o número](docs/08-whatsapp-conexao.md) |
-| 09 | [WhatsApp: mensagens, mídia e saúde do número](docs/09-whatsapp-mensagens.md) |
-| 10 | [WhatsApp: templates e preços](docs/10-whatsapp-templates-e-precos.md) |
-| 11 | [Instagram](docs/11-instagram.md) |
-| 12 | [Messenger](docs/12-messenger.md) |
-| 13 | [Janela de 24 horas e tags](docs/13-janela-de-24h.md) |
-| 14 | [Tokens](docs/14-tokens.md) |
-| 15 | [Erros comuns da Graph](docs/15-erros.md) |
-| 16 | [Conformidade](docs/16-conformidade.md) |
-| 17 | [Checklist de produção](docs/17-checklist-de-producao.md) |
+| 01 | [Overview and which API to choose](docs/en/01-overview.md) |
+| 02 | [Create the app and the products](docs/en/02-create-the-app.md) |
+| 03 | [Business verification and advanced access](docs/en/03-verification-and-advanced-access.md) |
+| 04 | [Become a Tech Provider](docs/en/04-tech-provider.md) |
+| 05 | [Permissions](docs/en/05-permissions.md) |
+| 06 | [App Review](docs/en/06-app-review.md) |
+| 07 | [Webhooks](docs/en/07-webhooks.md) |
+| 08 | [WhatsApp: connect the number](docs/en/08-whatsapp-connection.md) |
+| 09 | [WhatsApp: messages, media and number health](docs/en/09-whatsapp-messages.md) |
+| 10 | [WhatsApp: templates and pricing](docs/en/10-whatsapp-templates-and-pricing.md) |
+| 11 | [Instagram](docs/en/11-instagram.md) |
+| 12 | [Messenger](docs/en/12-messenger.md) |
+| 13 | [24 hour window and tags](docs/en/13-24-hour-window.md) |
+| 14 | [Tokens](docs/en/14-tokens.md) |
+| 15 | [Common Graph errors](docs/en/15-errors.md) |
+| 16 | [Compliance](docs/en/16-compliance.md) |
+| 17 | [Production checklist](docs/en/17-production-checklist.md) |
+
+**Em português:** o guia completo está em [`docs/README.md`](docs/README.md).
 
 ## Quick start
 
@@ -126,8 +127,8 @@ The server is an example and says so about its limits:
 - The example API key ends up in the browser bundle of the web example. Local use only.
 - No media download route, no template management route, no alerting.
 
-The full list is in [`packages/server/README.md`](packages/server/README.md) and, in
-Portuguese, at the end of [`docs/17-checklist-de-producao.md`](docs/17-checklist-de-producao.md).
+The full list is in [`packages/server/README.md`](packages/server/README.md) and at the end of
+the [production checklist](docs/en/17-production-checklist.md).
 Meta changes these APIs often: the Graph API version is pinned in one constant
 (`GRAPH_API_VERSION`, currently `v25.0`), and dates in the guide say when something was seen.
 

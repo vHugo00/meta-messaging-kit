@@ -1,3 +1,5 @@
+Português · [English](en/06-app-review.md)
+
 # 06. App Review
 
 O App Review é a análise em que uma pessoa da Meta assiste ao seu vídeo, lê as suas notas e decide se cada permissão passa para acesso avançado. É a etapa em que mais perdemos tempo. Este capítulo é o que gostaríamos de ter lido antes do primeiro envio.
@@ -86,7 +88,7 @@ Este guia não tem o registro da ferramenta usada para gravar e legendar.
    - a Página **não** está num portfólio empresarial do qual essa conta não é membro. Perdemos três tentativas num mesmo dia assim (a lista de Páginas vinha vazia) e gravamos com outra Página.
 5. **Prepare a segunda ponta.** Um celular com outra conta, para mandar a mensagem de teste e mostrar a resposta chegando.
 6. **Prepare a tela.** Janela anônima, uma aba, resolução certa, notificações do sistema desligadas.
-7. **Ensaie uma vez sem gravar.** Foi num ensaio que achamos o defeito da próxima seção.
+7. **Ensaie uma vez sem gravar.** E reveja o vídeo inteiro antes de enviar: foi assim que achamos o defeito descrito mais abaixo.
 
 ## Roteiro cena a cena (Messenger)
 

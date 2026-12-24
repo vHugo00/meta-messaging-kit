@@ -1,3 +1,5 @@
+Português · [English](en/11-instagram.md)
+
 # 11. Instagram
 
 Este capítulo cobre o caminho que usamos: Instagram ligado a uma Página do Facebook, com o token da Página. A alternativa (Instagram Login, sem Página) está comparada no [capítulo 01](01-visao-geral.md) e não tem relato aqui.
@@ -233,7 +235,7 @@ O token vai no cabeçalho, nunca na URL. Na URL ele aparece em log de servidor e
 
 Texto longo: corte por bytes respeitando o limite de caractere (não quebre um emoji no meio) e envie em partes, em ordem.
 
-No kit, o corte é `splitText` e os limites são `TEXT_LIMITS`. O construtor de texto recusa o que passa do limite em vez de cortar sozinho, e o servidor de exemplo não divide: `POST /messages` com texto acima de 1.000 bytes no Instagram responde 400. A citação (`replyToMid`) existe nos construtores de texto e de anexo, sem o reenvio automático sem citação. A rota de envio do exemplo não a expõe.
+No kit, o corte é `splitText` e os limites são `TEXT_LIMITS`. O construtor de texto recusa o que passa do limite em vez de cortar sozinho, e o servidor de exemplo divide antes de chamar o construtor: `POST /messages` com texto acima de 1.000 bytes no Instagram vira várias mensagens, enviadas em ordem ([capítulo 12](12-messenger.md)). A citação (`replyToMid`) existe nos construtores de texto e de anexo, sem o reenvio automático sem citação. A rota de envio do exemplo não a expõe.
 
 ### Áudio
 

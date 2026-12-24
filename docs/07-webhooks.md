@@ -1,3 +1,5 @@
+Português · [English](en/07-webhooks.md)
+
 # 07. Webhooks
 
 Webhook é a única porta de entrada. A Cloud API não tem endpoint para reler mensagens: o que você respondeu com 200 e não guardou está perdido para sempre. Este capítulo é sobre nunca perder, nunca duplicar e nunca confiar em quem não é a Meta.
