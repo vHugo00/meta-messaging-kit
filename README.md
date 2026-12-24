@@ -1,4 +1,10 @@
+<img src="docs/images/cover.jpg" alt="meta-messaging-kit: the official Meta APIs, from the webhook to the reply. 3D logos of WhatsApp, Messenger, Instagram and Facebook.">
+
 # meta-messaging-kit
+
+[![CI](https://github.com/vHugo00/meta-messaging-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/vHugo00/meta-messaging-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@meta-messaging-kit/core?color=2b7bff)](https://www.npmjs.com/package/@meta-messaging-kit/core)
+[![MIT license](https://img.shields.io/badge/license-MIT-25d366)](LICENSE)
 
 A reference for the official Meta messaging APIs: WhatsApp Cloud API, Instagram Messaging
 through a Facebook Page, and Messenger. The knowledge comes from a system that runs these
@@ -6,6 +12,8 @@ three channels in production; the code was rewritten from scratch for this repos
 small library plus two runnable examples, next to a written guide to the whole process.
 
 O guia está em português do Brasil: comece por [`docs/README.md`](docs/README.md).
+
+<img src="docs/images/message-path.svg" width="100%" alt="Animation: messages from WhatsApp, Instagram and Messenger and comments from Facebook enter the kit, which checks the signature, drops repeats and keeps them in order before your app gets them. The answers go back the same way.">
 
 ## Why it exists
 
@@ -133,3 +141,7 @@ describes.
 ## License
 
 [MIT](LICENSE)
+
+This project is not affiliated with or endorsed by Meta. WhatsApp, Instagram, Messenger and
+Facebook, and their logos, are trademarks of Meta. They appear here only to say which APIs the
+kit works with, and the MIT license does not cover them.
