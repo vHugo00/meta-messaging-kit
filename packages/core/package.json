@@ -1,6 +1,6 @@
 {
   "name": "@meta-messaging-kit/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Runtime agnostic building blocks for the official Meta messaging APIs: WhatsApp Cloud API, Instagram Messaging and Messenger.",
   "keywords": [
     "whatsapp",
@@ -87,7 +87,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
     "prepack": "pnpm build"

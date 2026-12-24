@@ -164,7 +164,7 @@ Quem comenta num post pode receber uma mensagem privada, mesmo sem nunca ter esc
 
 - **Uma mensagem por comentário**, em até 7 dias. Em transmissão ao vivo do Instagram, só durante a transmissão.
 - **Não abre a janela de 24 horas.** Ela só abre quando a pessoa responde.
-- **O endereço é outro:** `POST /ID_DA_PAGINA/messages`, nos dois canais, e não `/me/messages`.
+- **O endereço documentado é outro:** `POST /ID_DA_PAGINA/messages`, nos dois canais. Não testamos `/me/messages` aqui.
 
 ```json
 {
@@ -177,7 +177,7 @@ No Messenger também dá para responder a um post de visitante, com `post_id` no
 
 > **Da documentação.** Fontes: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) e [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). No Instagram, a página pede também a permissão `instagram_manage_comments` ([capítulo 05](05-permissoes.md)). Não temos prova em produção.
 
-No kit, `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia. O aviso de comentário novo não vem em `messaging[]`, e sim em `changes[]`, nos campos `feed` (Página) e `comments` (Instagram). O kit não assina esses campos por padrão e entrega o que chegar como evento `unknown`, com o conteúdo cru: tire o ID do comentário dali.
+No kit, `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia. O aviso de comentário novo não vem em `messaging[]`, e sim em `changes[]`, nos campos `feed` (Página) e `comments` (Instagram). O kit não assina esses campos por padrão. Para o `feed`, chame `subscribePageToApp` com `{ allowUnlisted: true }`, porque ele não está na lista de campos de mensagem que o kit conhece. O `comments` se assina no painel do app, no produto Instagram (não testamos). O kit entrega o que chegar como evento `unknown`, com o conteúdo cru: tire o ID do comentário dali.
 
 ### Mídia por URL
 

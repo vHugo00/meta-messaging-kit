@@ -27,7 +27,7 @@ pnpm install
 pnpm --filter @meta-messaging-kit/core pack --pack-destination .
 
 # in your project
-pnpm add /path/to/meta-messaging-kit/meta-messaging-kit-core-0.1.0.tgz
+pnpm add /path/to/meta-messaging-kit/meta-messaging-kit-core-0.2.0.tgz
 ```
 
 Everything is exported from the root as namespaces (`whatsapp`, `instagram`, `messenger`,

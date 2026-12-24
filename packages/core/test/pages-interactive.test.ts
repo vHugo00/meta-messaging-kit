@@ -96,6 +96,12 @@ describe.each(channels)('%s', (_name, channel) => {
     ['a text of 641 characters', 'a'.repeat(641), [link]],
     ['an empty title', 'x', [{ ...link, title: '' }]],
     ['a url that is not http', 'x', [{ ...link, url: 'javascript:alert(1)' }]],
+    ['an empty payload', 'x', [{ type: 'postback' as const, title: 'A', payload: '' }]],
+    [
+      'a payload of 1001 characters',
+      'x',
+      [{ type: 'postback' as const, title: 'A', payload: 'p'.repeat(1001) }],
+    ],
   ])('refuses buttons with %s', (_case, text, buttons) => {
     expect(() => channel.buildButtons({ recipientId, text, buttons })).toThrow(TypeError)
   })
@@ -140,9 +146,21 @@ describe.each(channels)('%s', (_name, channel) => {
     ['only a title', [{ title: 'A' }]],
     ['a title of 81 characters', [{ title: 'a'.repeat(81), subtitle: 'B' }]],
     ['a subtitle of 81 characters', [{ title: 'A', subtitle: 'b'.repeat(81) }]],
+    ['an image that is not http', [{ title: 'A', imageUrl: 'ftp://example.com/a.png' }]],
+    ['a url that is not http', [{ title: 'A', url: 'javascript:alert(1)' }]],
     ['4 buttons', [{ title: 'A', buttons: [link, link, link, link] }]],
   ])('refuses cards with %s', (_case, cards) => {
     expect(() => channel.buildCards({ recipientId, cards })).toThrow(TypeError)
+  })
+
+  it.each([
+    ['an image', { imageUrl: 'https://example.com/a.png' }],
+    ['a url', { url: 'https://example.com' }],
+    ['a button', { buttons: [link] }],
+  ])('accepts a card with the title and only %s', (_case, extra) => {
+    expect(() =>
+      channel.buildCards({ recipientId, cards: [{ title: 'A', ...extra }] }),
+    ).not.toThrow()
   })
 
   it('sends a private reply to the Page edge, without messaging_type', async () => {
@@ -160,7 +178,12 @@ describe.each(channels)('%s', (_name, channel) => {
       payload,
     )
     expect(result).toMatchObject({ messageId: 'mid.OUT0001', recipientId })
+    expect(calls[0]?.method).toBe('POST')
     expect(calls[0]?.url.pathname).toBe(`/v25.0/${PAGE_ID}/messages`)
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual(payload)
+    await expect(
+      channel.sendPrivateReply(createGraphClient({ accessToken: TOKEN, fetch }), '1/../2', payload),
+    ).rejects.toThrow('pageId')
   })
 
   it.each([
@@ -195,6 +218,11 @@ describe('what only Messenger has', () => {
     }
   })
 
+  it('refuses a quick reply image that is not http', () => {
+    const replies = [{ ...reply, imageUrl: 'ftp://example.com/i.png' }]
+    expect(() => messenger.buildQuickReplies({ recipientId, text: 'x', replies })).toThrow('http')
+  })
+
   it('has a call button', () => {
     const input = { recipientId, text: 'x', buttons: [call] }
     expect(messenger.buildButtons(input).message).toMatchObject({
@@ -203,9 +231,11 @@ describe('what only Messenger has', () => {
       },
     })
     expect(() => instagram.buildButtons(input)).toThrow('Instagram')
-    expect(() =>
-      messenger.buildButtons({ ...input, buttons: [{ ...call, phoneNumber: '15551234567' }] }),
-    ).toThrow('international')
+    for (const phoneNumber of ['15551234567', '+1', '+abcdefgh']) {
+      expect(() =>
+        messenger.buildButtons({ ...input, buttons: [{ ...call, phoneNumber }] }),
+      ).toThrow('international')
+    }
   })
 
   it('answers a post in private', () => {

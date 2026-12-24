@@ -47,6 +47,11 @@ Thanks for helping. A few rules keep this repository useful as a reference.
   from Meta's documentation and what this kit's code does. Do not state as experience
   something that was only read.
 
+## Releasing the core
+
+Publish with `pnpm publish` from `packages/core`, never `npm publish`: only pnpm copies the root
+`LICENSE` into the package. Tag the commit as `core-vX.Y.Z`.
+
 ## Security
 
 Do not open a public issue for a vulnerability. See [`SECURITY.md`](SECURITY.md).

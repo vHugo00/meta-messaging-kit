@@ -217,7 +217,7 @@ export function buildPagePrivateReply(channel: PageChannel, input: PagePrivateRe
   }
 }
 
-/** Private replies go to `/{page-id}/messages`, on Instagram too, and not to `/me/messages`. */
+/** Meta documents `/{page-id}/messages` for private replies, on Instagram too. */
 export async function sendPagePrivateReply(
   pageClient: GraphClient,
   pageId: string,

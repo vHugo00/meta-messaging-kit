@@ -3,7 +3,7 @@
 Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a
 minor version may change the public API.
 
-## Unreleased
+## 0.2.0 (unreleased)
 
 ### Added
 
