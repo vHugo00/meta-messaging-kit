@@ -3,7 +3,9 @@
 Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a
 minor version may change the public API.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-24)
+
+First version of the core on npm.
 
 ### Added
 
@@ -13,7 +15,7 @@ minor version may change the public API.
 
 ### Fixed
 
-- The README of the core told people to install a package that is not on npm yet.
+- The README of the core told people to install a package that was not on npm yet.
 
 ## 0.1.0 (2026-12-23)
 

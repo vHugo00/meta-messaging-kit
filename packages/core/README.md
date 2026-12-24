@@ -18,16 +18,9 @@ Portuguese in
 
 ## Install
 
-The package is not on npm yet. Until it is, build a tarball from a clone and install that:
-
 ```sh
-git clone https://github.com/vHugo00/meta-messaging-kit
-cd meta-messaging-kit
-pnpm install
-pnpm --filter @meta-messaging-kit/core pack --pack-destination .
-
-# in your project
-pnpm add /path/to/meta-messaging-kit/meta-messaging-kit-core-0.2.0.tgz
+npm install @meta-messaging-kit/core
+# or: pnpm add / yarn add @meta-messaging-kit/core
 ```
 
 Everything is exported from the root as namespaces (`whatsapp`, `instagram`, `messenger`,
