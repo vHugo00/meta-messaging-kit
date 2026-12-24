@@ -182,8 +182,8 @@ The decisions behind it:
 - **A message does not wait for a name.** Instagram and Messenger webhooks bring only an id. A
   job asks for the names every 15 seconds, and gives up after 4 failures until the account is
   connected again.
-- **A comment becomes a conversation when it is answered.** With `PAGE_COMMENTS=true` comments are
-  stored apart, and nothing answers them by itself. Meta takes one private reply per comment, so
+- **A comment becomes a conversation when it is answered.** Comments are stored
+  apart, and nothing answers them by itself. `PAGE_COMMENTS=true` is what asks Meta for them. Meta takes one private reply per comment, so
   the comment itself is the idempotency key. The answer of Meta brings the id of the person, and
   only then there is a conversation, still outside the 24 hour window until they write.
 - **A refusal about the account stops the account.** Billing, a lost registration or a

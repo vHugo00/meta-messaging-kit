@@ -109,6 +109,9 @@ describe.skipIf(databaseUrl === null)('comments', () => {
       await receive('messenger', { verb: 'edited', message: 'Older' }, at + 1000)
       expect(await stored()).toMatchObject({ text: 'How much is it?' })
 
+      await receive('messenger', { verb: 'edited', message: 'Same second' }, at + 2000)
+      expect(await stored()).toMatchObject({ text: 'Same second' })
+
       await receive('messenger', { verb: 'remove', from: { id: PAGE_ID } }, at + 3000)
       await receive('messenger', { verb: 'edited', message: 'Late' }, at + 2500)
       expect(await stored()).toMatchObject({ text: null, author_name: null, deleted: true })
@@ -225,6 +228,67 @@ describe.skipIf(databaseUrl === null)('comments', () => {
       await outbox()
       expect(await status(second.json().id)).toMatchObject({ status: 'sent' })
     })
+  })
+
+  describe('when the send goes wrong', () => {
+    beforeEach(async () => {
+      await connect('messenger')
+      await receive('messenger')
+    })
+
+    it('does not insist on an unknown refusal after an answer that was lost', async () => {
+      let calls = 0
+      h.graph.on('POST', SEND_PATH, () => {
+        calls += 1
+        return calls === 1 ? graphError(2, { is_transient: true }, 500) : graphError(987654)
+      })
+      const { id } = (await reply()).json()
+      await outbox()
+      expect(calls).toBe(2)
+      expect(await status(id)).toMatchObject({ status: 'failed', errorReason: 'unconfirmed' })
+    })
+
+    it('does not answer a comment removed while the reply waited', async () => {
+      const { id } = (await reply()).json()
+      await receive('messenger', { verb: 'remove' })
+      await outbox()
+      expect(h.graph.callsTo(SEND_PATH)).toHaveLength(0)
+      expect(await status(id)).toMatchObject({ status: 'failed', errorReason: 'comment_deleted' })
+    })
+
+    it('finds the conversation by the echo when the answer does not name the person', async () => {
+      h.graph.on('POST', SEND_PATH, { message_id: 'm_REPLY' })
+      const { id } = (await reply()).json()
+      await outbox()
+      await h.postWebhook(
+        'messenger',
+        pageWebhook('messenger', {
+          sender: { id: PAGE_ID },
+          recipient: { id: PERSON },
+          timestamp: Date.now(),
+          message: { mid: 'm_REPLY', is_echo: true, text: 'Sent you the price' },
+        }),
+      )
+      await inbox()
+      const rows = await h.sql`
+        select m.id, v.contact_external_id as person
+        from messages m join conversations v on v.id = m.conversation_id`
+      expect(rows).toEqual([{ id, person: PERSON }])
+    })
+  })
+
+  it('keeps the name and the window of someone who already has a conversation', async () => {
+    const connectionId = await connect('messenger')
+    await h.sql`
+      insert into conversations
+        (account_id, connection_id, channel, contact_external_id, contact_name, last_inbound_at)
+      values
+        (${h.ctx.accountId}, ${connectionId}, 'messenger', ${PERSON}, 'Real Name', '2026-01-01')`
+    await receive('messenger')
+    await reply()
+    await outbox()
+    const rows = await h.sql`select contact_name, last_inbound_at from conversations`
+    expect(rows).toEqual([{ contact_name: 'Real Name', last_inbound_at: new Date('2026-01-01') }])
   })
 
   describe('refuses before calling Meta', () => {

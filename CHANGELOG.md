@@ -9,7 +9,7 @@ minor version may change the public API.
 
 - Core: comments on Pages and on Instagram arrive as `comment` events. They used to be `unknown`.
 - Core: `feed` is a known subscription field, and `INSTAGRAM_COMMENT_SCOPES` lists what comments need.
-- Server: `PAGE_COMMENTS=true` stores comments, and `POST /comments/:id/private-reply` answers one in
+- Server: `PAGE_COMMENTS=true` asks Meta for comments, and `POST /comments/:id/private-reply` answers one in
   private and turns it into a conversation. Needs the migration `004_comments.sql`.
 - Core: `readHistory` turns the `threads` of a `history` event into conversations.
 - Core: `completeEmbeddedSignup` answers `onboardedAt`, and `requestBusinessAppSync` answers the

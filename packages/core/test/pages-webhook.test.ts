@@ -78,7 +78,7 @@ describe('comments', () => {
   it('tells edits and removals apart, by the time of the webhook', () => {
     expect(only(feed({ verb: 'edited', message: 'How much is it?' }), 'comment')).toMatchObject({
       timestamp: ENTRY_TIME_MS,
-      dedupeKey: `messenger:comment:edited:10_20:${ENTRY_TIME_MS}`,
+      dedupeKey: null,
       comment: { action: 'edited', text: 'How much is it?', createdAt: SENT_AT_MS },
     })
     expect(only(feed({ verb: 'remove' }), 'comment').comment).toMatchObject({

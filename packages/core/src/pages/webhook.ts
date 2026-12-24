@@ -399,7 +399,8 @@ function parseComment(env: Envelope, change: Json, field: string | null): Messag
             name: str(author.name),
           },
     timestamp,
-    dedupeKey: `${env.channel}:comment:${action}:${id}${action === 'edited' ? `:${timestamp ?? ''}` : ''}`,
+    // Nothing tells two edits of the same second apart.
+    dedupeKey: action === 'edited' ? null : `${env.channel}:comment:${action}:${id}`,
     comment: {
       id,
       action,

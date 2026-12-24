@@ -63,6 +63,22 @@ export function classifySendFailure(error: unknown, channel: Channel): SendFailu
   }
 }
 
+function commentOf(job: Job): string | null {
+  const { recipient } = job.payload as { recipient?: { comment_id?: string } }
+  return recipient?.comment_id ?? null
+}
+
+/**
+ * Meta takes one private reply per comment and does not document how it refuses the second. An
+ * error nobody knows is not worth repeating, and after a try whose answer was lost it may mean
+ * that the first one arrived.
+ */
+function classifyFailure(error: unknown, job: Job): SendFailure {
+  const failure = classifySendFailure(error, job.channel)
+  if (commentOf(job) === null || failure.reason !== 'unknown') return failure
+  return { ...failure, action: 'dead', reason: job.attempts > 1 ? 'unconfirmed' : 'unknown' }
+}
+
 interface Sent {
   externalId: string | null
   /** Private reply only: the id of who commented, which nobody knew before. */
@@ -95,10 +111,14 @@ async function send(ctx: AppContext, job: Job): Promise<Sent> {
     return { externalId: result.messageId, newContactId: null }
   }
   const pages = job.channel === 'instagram' ? instagram : messenger
-  const { recipient } = payload as { recipient?: { comment_id?: string } }
-  if (recipient?.comment_id === undefined) {
+  if (commentOf(job) === null) {
     return { externalId: (await pages.sendMessage(client, payload)).messageId, newContactId: null }
   }
+  const [removed] = await ctx.sql`
+    select 1 from comments
+    where reply_message_id = ${job.messageId} and account_id = ${job.accountId}
+      and deleted_at is not null`
+  if (removed) throw new SendRefused('comment_deleted')
   // Private replies go to the Page, which on Instagram is the parent of the account.
   const pageId = connection.external_parent_id ?? connection.external_account_id
   const result = await pages.sendPrivateReply(client, pageId, payload)
@@ -191,9 +211,9 @@ export function createOutboxWorker(
     pollMs: ctx.env.WORKER_POLL_MS,
     maxAttempts: ctx.env.QUEUE_MAX_ATTEMPTS,
     handle: async (job) => recordSent(job, await send(ctx, job)),
-    classify: (error, job) => classifySendFailure(error, job.channel),
+    classify: classifyFailure,
     async onDead(tx, job, error) {
-      const { reason, errorCode, connection } = classifySendFailure(error, job.channel)
+      const { reason, errorCode, connection } = classifyFailure(error, job)
       if (job.messageId !== null) {
         await tx`
           update messages
