@@ -50,6 +50,13 @@ function blockedHealth(errorCode?: number) {
   }
 }
 
+/** The PIN is six random digits, which can also turn up inside a timestamp, a duration or an id. */
+function withoutLogNumbers(logs: string): string {
+  return logs
+    .replace(/"(time|pid|responseTime)":[\d.]+/g, '"$1":0')
+    .replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g, 'uuid')
+}
+
 describe.skipIf(databaseUrl === null)('blocked connections', () => {
   let h: Harness
   let keys = 0
@@ -296,7 +303,7 @@ describe.skipIf(databaseUrl === null)('blocked connections', () => {
       expect((await check(id)).json()).toMatchObject({ status: 'active' })
       const [call] = h.graph.callsTo(REGISTER_PATH)
       expect(call?.body).toEqual({ messaging_product: 'whatsapp', pin: '482913' })
-      expect(h.logs()).not.toContain('482913')
+      expect(withoutLogNumbers(h.logs())).not.toContain('482913')
     })
 
     it.each([
@@ -389,7 +396,7 @@ describe.skipIf(databaseUrl === null)('blocked connections', () => {
       const pins = h.graph.callsTo(REGISTER_PATH).map((call) => (call.body as { pin: string }).pin)
       expect(pins).toHaveLength(2)
       expect(pins[1]).toBe(pins[0])
-      expect(h.logs()).not.toContain(pins[0])
+      expect(withoutLogNumbers(h.logs())).not.toContain(pins[0])
     })
 
     it('does not register a number whose connection ended while Meta was answering', async () => {
