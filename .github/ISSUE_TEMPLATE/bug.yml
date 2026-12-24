@@ -1,0 +1,44 @@
+name: Bug
+description: Something in the code does not work as documented. Pode escrever em português.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove tokens, App Secrets, phone numbers and real ids before sending.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [core, server, web]
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options: [WhatsApp, Instagram, Messenger, More than one, Does not apply]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: The smallest code or payload that shows it, with placeholders.
+    validations:
+      required: true
+  - type: input
+    id: error
+    attributes:
+      label: Meta error code and subcode, if any
+      placeholder: 100 / 2534038
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit, and runtime
+      placeholder: 0.1.0, Node 24

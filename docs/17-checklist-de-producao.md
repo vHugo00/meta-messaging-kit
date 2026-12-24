@@ -129,6 +129,7 @@ O pacote `server` é um exemplo para ler e adaptar. Estes são os limites conhec
 
 - [ ] **O envio é "pelo menos uma vez", não "exatamente uma vez".** A Graph não tem chave de idempotência para envio. Se o processo morre depois de a Meta aceitar a mensagem e antes de o banco confirmar a gravação, o trabalho volta para a fila depois de 5 minutos e a mesma mensagem **é enviada de novo**. A chave `Idempotency-Key` de `POST /messages` protege contra o seu cliente repetir o pedido, não contra essa queda. Decida o que fazer: aceitar a duplicata rara, ou conferir pelo eco antes de reenviar.
 - [ ] **Sem controle de ritmo.** A fila reage aos erros de vazão da Meta (`130429`, `131056`), mas não se segura antes.
+- [ ] **Botões, listas, respostas rápidas, cards e resposta privada a comentário não têm rota.** Os construtores estão no `core` ([09](09-whatsapp-mensagens.md), [12](12-messenger.md)).
 - [ ] **Texto longo não é dividido** e a legenda de mídia não vira segunda mensagem no Instagram e no Messenger ([11](11-instagram.md), [12](12-messenger.md)).
 
 ### Conexão

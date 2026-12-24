@@ -1,0 +1,24 @@
+name: Guide correction
+description: Algo no guia está errado, mudou na Meta ou ficou confuso.
+labels: [documentation]
+body:
+  - type: input
+    id: chapter
+    attributes:
+      label: Capítulo
+      placeholder: 08, passo 3
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que está errado e o que seria o certo
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Como você sabe
+      description: Link da documentação da Meta, ou o que você viu acontecer e quando. Sem tokens, telefones nem IDs reais.
+    validations:
+      required: true

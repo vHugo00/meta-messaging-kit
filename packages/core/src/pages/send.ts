@@ -81,7 +81,7 @@ export interface SendOptions {
   replyToMid?: string | null | undefined
 }
 
-function withMessage(options: SendOptions, message: Json): Json {
+export function withMessage(options: SendOptions, message: Json): Json {
   if (!/^\d+$/.test(options.recipientId)) {
     throw new TypeError('recipientId must be a numeric scoped id')
   }

@@ -231,6 +231,8 @@ refuses a database whose name does not contain `test`.
 - Joining the two ids of a WhatsApp customer. A conversation is found by the phone number, or by
   the business scoped user id when Meta sends no number. Someone who changes number, or starts to
   hide it, opens another conversation.
+- Buttons, lists, quick replies, cards and private replies to comments. The core builds them, but
+  `POST /messages` does not accept them.
 - Media download and storage, templates management, history import, contact profiles. The
   core has the functions; the inbox handler has the place to call them.
 - Rate limiting, metrics and alerting. A `dead` job is a row to look at, nothing pages you.

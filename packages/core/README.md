@@ -13,12 +13,21 @@ the data deletion callback.
 - No token, signature or personal data ever goes into an error message.
 
 The step by step guides (creating the app, permissions, App Review, each channel) are in
-Portuguese in [`docs/`](../../docs/README.md).
+Portuguese in
+[`docs/`](https://github.com/vHugo00/meta-messaging-kit/blob/main/docs/README.md).
 
 ## Install
 
+The package is not on npm yet. Until it is, build a tarball from a clone and install that:
+
 ```sh
-pnpm add @meta-messaging-kit/core
+git clone https://github.com/vHugo00/meta-messaging-kit
+cd meta-messaging-kit
+pnpm install
+pnpm --filter @meta-messaging-kit/core pack --pack-destination .
+
+# in your project
+pnpm add /path/to/meta-messaging-kit/meta-messaging-kit-core-0.2.0.tgz
 ```
 
 Everything is exported from the root as namespaces (`whatsapp`, `instagram`, `messenger`,
@@ -191,6 +200,43 @@ for (const part of instagram.splitText(longText)) {
 }
 ```
 
+Quick replies, buttons, cards and the private answer to a comment:
+
+```ts
+await messenger.sendMessage(
+  client,
+  messenger.buildQuickReplies({
+    recipientId,
+    text: 'Do you want to go on?',
+    replies: [{ title: 'Yes', payload: 'YES' }, { title: 'No', payload: 'NO' }],
+  }),
+)
+await messenger.sendMessage(
+  client,
+  messenger.buildCards({
+    recipientId,
+    cards: [
+      {
+        title: 'Blue shirt',
+        imageUrl: 'https://example.com/shirt.png',
+        buttons: [{ type: 'postback', title: 'I want it', payload: 'BUY_BLUE' }],
+      },
+    ],
+  }),
+)
+
+// one message per comment, within 7 days, through the Page edge
+await instagram.sendPrivateReply(
+  client,
+  pageId,
+  instagram.buildPrivateReply({ commentId, text: 'Hi! I sent you the price here.' }),
+)
+```
+
+`buildButtons` sends a text with up to 3 buttons. Phone and email quick replies, images in quick
+replies and the call button exist on Messenger only, and throw on Instagram. These builders
+follow Meta's documentation and were not used in production yet.
+
 ## window
 
 The 24 hour customer service window and the 7 day human agent window.
@@ -252,4 +298,4 @@ pnpm --filter @meta-messaging-kit/core build
 
 ## License
 
-See [`LICENSE`](../../LICENSE) at the repository root.
+See [`LICENSE`](https://github.com/vHugo00/meta-messaging-kit/blob/main/LICENSE).

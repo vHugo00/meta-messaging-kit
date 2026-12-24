@@ -133,6 +133,52 @@ No kit, `replyToMid` monta esse corpo. O formato vem da documentação e ainda n
 
 A reação existe no construtor (`buildReaction`, com qualquer emoji) e na rota de envio do exemplo, mas, como nós não enviávamos reação no Messenger, esse caminho não tem prova em produção. Em `POST /messages`, uma mídia com `caption` no Messenger ou no Instagram sai sem a legenda: o exemplo não envia a segunda mensagem.
 
+### Respostas rápidas, botões e cards
+
+O sistema de origem não enviava nada disto. O que está aqui vem da documentação, e o kit ainda não tem prova em produção.
+
+| Recurso | Construtor | Limites | O toque chega como |
+|---|---|---|---|
+| Respostas rápidas | `buildQuickReplies` | Até 13, título com até 20 caracteres, `payload` com até 1.000 | `message.quick_reply.payload` |
+| Texto com botões | `buildButtons` | Texto com até 640 caracteres, de 1 a 3 botões | `postback`, no botão desse tipo |
+| Cards | `buildCards` | Até 10 cards e 3 botões em cada. Título e subtítulo com até 80 caracteres | `postback`, no botão desse tipo |
+
+A resposta rápida some depois do toque. O botão fica na conversa.
+
+O Instagram aceita os três, com menos opções:
+
+| Ponto | Messenger | Instagram |
+|---|---|---|
+| Resposta rápida que pede telefone ou e-mail | Sim | Não |
+| Imagem na resposta rápida | Sim | Não documentada |
+| Botão de ligar | Sim | Não documentado |
+| Onde aparece | Sem limitação documentada | Só no aplicativo do celular. Na versão web, não |
+
+> **Da documentação.** Limites lidos em dezembro de 2026: respostas rápidas ([Messenger](https://developers.facebook.com/docs/messenger-platform/send-messages/quick-replies), [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/quick-replies)), botões ([Messenger](https://developers.facebook.com/docs/messenger-platform/send-messages/template/button), [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/button-template)) e cards ([Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/generic-template)). A página de cards do Messenger não abriu para nós: o kit aplica nele os limites do Instagram. O limite de 1.000 no `payload` só está escrito para a resposta rápida do Messenger, e o kit o usa em todos os casos. Para o título do botão a Meta recomenda menos de 20 caracteres, sem dizer que recusa, e o kit não barra.
+
+**O que este kit faz.** Os construtores ficam em [`packages/core/src/pages/interactive.ts`](../packages/core/src/pages/interactive.ts) e recusam, antes de enviar, o que passa dos limites ou não existe no canal. A rota `POST /messages` do servidor de exemplo não os expõe.
+
+### Responder um comentário em privado
+
+Quem comenta num post pode receber uma mensagem privada, mesmo sem nunca ter escrito para a Página. As regras são estreitas:
+
+- **Uma mensagem por comentário**, em até 7 dias. Em transmissão ao vivo do Instagram, só durante a transmissão.
+- **Não abre a janela de 24 horas.** Ela só abre quando a pessoa responde.
+- **O endereço documentado é outro:** `POST /ID_DA_PAGINA/messages`, nos dois canais. Não testamos `/me/messages` aqui.
+
+```json
+{
+  "recipient": { "comment_id": "ID_DO_COMENTARIO" },
+  "message": { "text": "Oi! Te mandei o preço por aqui." }
+}
+```
+
+No Messenger também dá para responder a um post de visitante, com `post_id` no lugar de `comment_id`.
+
+> **Da documentação.** Fontes: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) e [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). No Instagram, a página pede também a permissão `instagram_manage_comments` ([capítulo 05](05-permissoes.md)). Não temos prova em produção.
+
+No kit, `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia. O aviso de comentário novo não vem em `messaging[]`, e sim em `changes[]`, nos campos `feed` (Página) e `comments` (Instagram). O kit não assina esses campos por padrão. Para o `feed`, chame `subscribePageToApp` com `{ allowUnlisted: true }`, porque ele não está na lista de campos de mensagem que o kit conhece. O `comments` se assina no painel do app, no produto Instagram (não testamos). O kit entrega o que chegar como evento `unknown`, com o conteúdo cru: tire o ID do comentário dali.
+
 ### Mídia por URL
 
 A Meta baixa o arquivo. Valem as mesmas regras do Instagram: URL pública ou assinada, erros `2018047` e `2018007` quando ela não consegue.
@@ -152,7 +198,6 @@ Para você saber que existe e que este guia não cobre:
 | `message_echoes` | Não assinávamos. Mensagens enviadas direto pela caixa de entrada da Página não apareciam no sistema. O kit assina por padrão e grava o eco como mensagem enviada |
 | `messaging_handovers` | Não assinamos. Se outro app (um robô, por exemplo) também atende a Página, os dois respondem |
 | Agente de IA da Meta | Da documentação. Enquanto ele atende, a conversa é dele: a mensagem do cliente não chega em `messages`, só em `standby` (com assinatura e a permissão *Access standby channel* na Página), e o envio do seu app pode ser recusado (`10` com `2018300` no Messenger, `100` com `2534037` no Instagram). A vez volta com `pass_thread_control`, em `messaging_handovers`, ou só com um aviso em `messages`, que traz `admin_text` e nenhuma mensagem ([agente e outros apps](https://developers.facebook.com/documentation/business-messaging/messenger-platform/conversation-routing/meta-business-agent-partner-apps)). O kit guarda esses eventos sem tratar e não assina `standby` nem `messaging_handovers` |
-| Modelos (`generic`, `button`) | Não enviamos |
 | Situação da Página | Da documentação, desde janeiro de 2026: `GET /ID_DA_PAGINA/page_status` e o webhook `business_integrity` dizem se a Página está restrita, e até quando ([integridade](https://developers.facebook.com/docs/pages-api/integrity-webhook)). O kit não consulta: ao checar uma Página bloqueada, ele só confirma o token |
 | Marketing e modelos de utilidade | Fora do escopo. Da documentação: marketing é pago, vai só para quem aceitou receber e pede ser Provedor de Tecnologia, com `ads_management` e `paid_marketing_messages` ou `marketing_messages_messenger` ([mensagens de marketing](https://developers.facebook.com/documentation/business-messaging/messenger-platform/marketing-messages-on-messenger)). Os modelos de utilidade pedem `pages_utility_messaging` |
 

@@ -263,6 +263,10 @@ Para tirar: `"sender_action": "unreact"`.
 
 No kit, `buildPageReaction` devolve vazio para qualquer emoji que não seja o coração no Instagram, e o servidor responde 422 em vez de enviar algo que a Meta recusaria.
 
+### Respostas rápidas, botões, cards e resposta a comentário
+
+Funcionam no Instagram com menos opções que no Messenger, e não aparecem na versão web. Os limites, os construtores do kit e a resposta privada a comentário estão no [capítulo 12](12-messenger.md).
+
 ## A janela de 24 horas
 
 No Instagram, fora da janela a resposta é erro `10`, e o subcódigo documentado é `2534022` ([códigos de erro](https://developers.facebook.com/documentation/business-messaging/messenger-platform/error-codes)). Nosso código procurava o `2534015`, que na tabela da Meta é outra coisa: conteúdo que não serve para o tipo da mensagem. Atenção: no WhatsApp, o código `10` quer dizer permissão. O mesmo número tem significados diferentes por produto.

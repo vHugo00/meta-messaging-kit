@@ -104,7 +104,7 @@ flows need a tunnel for each one. The details are in
 
 ## Status and limits
 
-Version 0.1.0. The core is covered by unit tests with hand written fixtures; the server has
+The core is at version 0.2.0 and is covered by unit tests with hand written fixtures; the server has
 integration tests against PostgreSQL and a fake Graph API. No test in this repository calls
 Meta.
 
@@ -124,7 +124,9 @@ Meta changes these APIs often: the Graph API version is pinned in one constant
 ## Contributing
 
 Open an issue before a large change, and keep pull requests small.
-The rest is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+The rest is in [`CONTRIBUTING.md`](CONTRIBUTING.md). Changes are listed in
+[`CHANGELOG.md`](CHANGELOG.md), and vulnerabilities are reported as [`SECURITY.md`](SECURITY.md)
+describes.
 
 ## License
 
