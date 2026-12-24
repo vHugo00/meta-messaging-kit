@@ -259,6 +259,7 @@ export const MESSENGER_DEFAULT_FIELDS = [
   'message_deliveries',
   'message_reactions',
   'message_echoes',
+  'message_edits',
 ] as const
 
 /** Without `message_echoes`: Meta documents the echo of Instagram as part of `messages`. */
@@ -340,6 +341,7 @@ export async function getUserProfile(
   scopedUserId: string,
 ): Promise<UserProfile | null> {
   if (!/^\d+$/.test(scopedUserId)) return null
+  let profile: UserProfile | null = null
   try {
     if (channel === 'instagram') {
       const raw = await pageClient.get(scopedUserId, {
@@ -356,12 +358,14 @@ export async function getUserProfile(
       query: { fields: 'first_name,last_name,profile_pic' },
     })
     const name = [str(raw.first_name), str(raw.last_name)].filter((part) => part !== null).join(' ')
-    return {
+    profile = {
       id: scopedUserId,
       name: name === '' ? null : name,
       username: null,
       profilePictureUrl: str(raw.profile_pic),
     }
+    // Without access to the profile Meta answers an empty object, not an error.
+    if (profile.name !== null) return profile
   } catch {
     if (channel !== 'messenger') return null
   }
@@ -376,9 +380,14 @@ export async function getUserProfile(
       .map(rec)
       .find((p) => str(p.id) === scopedUserId)
     return match
-      ? { id: scopedUserId, name: str(match.name), username: null, profilePictureUrl: null }
-      : null
+      ? {
+          id: scopedUserId,
+          name: str(match.name),
+          username: null,
+          profilePictureUrl: profile?.profilePictureUrl ?? null,
+        }
+      : profile
   } catch {
-    return null
+    return profile
   }
 }

@@ -68,6 +68,11 @@ export async function saveConnection(ctx: AppContext, input: ConnectionInput): P
         coexistence = excluded.coexistence,
         status = 'active', status_reason = null, activated_at = now(),
         last_refresh_error = null, updated_at = now()`
+    // The new login may bring the access to profiles that was missing before.
+    await tx`
+      update conversations set name_attempts = 0, name_next_attempt_at = now()
+      where connection_id = ${id} and account_id = ${ctx.accountId} and contact_name is null
+        and name_attempts > 0`
     if (input.coexistence) {
       const { onboardedAt } = input.coexistence
       await planAppSyncs(tx, { accountId: ctx.accountId, connectionId: id, onboardedAt })

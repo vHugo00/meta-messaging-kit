@@ -12,10 +12,25 @@ minor version may change the public API.
   `requestId` of Meta.
 - Server: numbers that stay in the WhatsApp Business app (coexistence). It requests and imports
   contacts and chat history. Needs the migration `002_coexistence.sql`.
+- Server: `POST /messages` takes buttons, lists, quick replies and cards.
+- Server: on Instagram and Messenger a text above the limit goes in pieces, and a caption goes as a
+  text after the file. The answer lists every message in `parts`.
+- Server: finds the names of the contacts of Instagram and Messenger.
+- Server: edited messages change in the database. Edits and reactions that arrive before their
+  message wait for it. All of this needs the migration `003_pages_parity.sql`.
 - Web: asks whether the number stays on the phone, and shows how the import is going.
+
+### Changed
+
+- Core: `buildButtons`, `buildList` and `buildCtaUrl` of WhatsApp throw on every documented limit,
+  and not only on some of them.
+- Core: `MESSENGER_DEFAULT_FIELDS` includes `message_edits`. Pages already connected need to connect
+  again to receive edits.
 
 ### Fixed
 
+- Core: `getUserProfile` of Messenger looks at the participants of the conversation also when Meta
+  answers a profile without a name.
 - Core: the media files of the history arrive in another shape and came out as `unknown`. Now each
   one is a `history` event.
 

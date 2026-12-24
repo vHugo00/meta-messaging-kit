@@ -557,6 +557,12 @@ describe('Page tokens, subscription and profiles', () => {
     expect(calls[1]?.url.searchParams.get('fields')).toBe('first_name,last_name,profile_pic')
   })
 
+  it('looks for the participants when Meta answers a profile without a name', async () => {
+    const participants = { data: [{ id: PSID, name: 'Maria Example' }] }
+    const { fetch } = mockFetch([json({ id: PSID }), json({ data: [{ participants }] })])
+    expect((await messenger.getUserProfile(client(fetch), PSID))?.name).toBe('Maria Example')
+  })
+
   it('falls back to the conversation participants on Messenger and never throws', async () => {
     const participants = {
       data: [

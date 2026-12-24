@@ -5,6 +5,7 @@ import type { Tx } from '../db.ts'
 import { partyName, upsertConversation } from '../messages.ts'
 import type { Commit, Job } from '../queue/worker.ts'
 import {
+  applyChange,
   applyEarlyReceipts,
   applyReceipt,
   applyWatermark,
@@ -200,10 +201,25 @@ export async function handleInboxEvent(ctx: AppContext, job: Job): Promise<Commi
       case 'reaction': {
         if (event.reaction.messageId === null) return
         await lockMessages(tx, job, [event.reaction.messageId])
-        await tx`
-          update messages set reaction = ${event.reaction.emoji}, updated_at = now()
-          where account_id = ${job.accountId} and channel = ${job.channel}
-            and external_id = ${event.reaction.messageId}`
+        await applyChange(tx, {
+          ...messageRef(job, event.reaction.messageId),
+          kind: 'reaction',
+          value: event.reaction.emoji,
+          at: eventDate(event),
+        })
+        return
+      }
+
+      case 'edited': {
+        const { messageId, text } = event.edited
+        if (messageId === null || text === null) return
+        await lockMessages(tx, job, [messageId])
+        await applyChange(tx, {
+          ...messageRef(job, messageId),
+          kind: 'edited',
+          value: text,
+          at: eventDate(event),
+        })
         return
       }
 

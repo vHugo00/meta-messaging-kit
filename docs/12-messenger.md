@@ -15,12 +15,12 @@ Siga os passos 1 a 8 do capítulo 11, sem ler `instagram_business_account`. Na a
 
 ```
 POST /vXX.0/ID_DA_PAGINA/subscribed_apps
-subscribed_fields=messages,messaging_postbacks,messaging_referrals,messaging_optins,message_reads,message_deliveries,message_reactions,message_echoes
+subscribed_fields=messages,messaging_postbacks,messaging_referrals,messaging_optins,message_reads,message_deliveries,message_reactions,message_echoes,message_edits
 ```
 
 Lembrete do [capítulo 07](07-webhooks.md): um nome inválido derruba a chamada inteira. `messaging_seen` e `messaging_reactions` não existem aqui.
 
-**O que este kit faz.** A lista acima é a que o kit assina por padrão, a constante `MESSENGER_DEFAULT_FIELDS`, em [`packages/core/src/pages/connection.ts`](../packages/core/src/pages/connection.ts). O sistema de origem assinava menos: sem `messaging_referrals`, `message_deliveries` e `message_echoes`. A chamada é `subscribePageToApp`, que confere os nomes antes de enviar. Os escopos pedidos quando não há Configuração são `MESSENGER_SCOPES`.
+**O que este kit faz.** A lista acima é a que o kit assina por padrão, a constante `MESSENGER_DEFAULT_FIELDS`, em [`packages/core/src/pages/connection.ts`](../packages/core/src/pages/connection.ts). O sistema de origem assinava menos: sem `messaging_referrals`, `message_deliveries`, `message_echoes` e `message_edits`. Quem conectou a Página com uma versão anterior do kit precisa conectar de novo para receber as edições. A chamada é `subscribePageToApp`, que confere os nomes antes de enviar. Os escopos pedidos quando não há Configuração são `MESSENGER_SCOPES`.
 
 A etapa de escolha das Páginas é a mesma do Instagram ([capítulo 11](11-instagram.md), passo 7).
 
@@ -76,7 +76,7 @@ GET /vXX.0/ID_DA_PESSOA?fields=first_name,last_name,profile_pic
 
 Em modo de desenvolvimento falha para quem não é testador. Trate a falha.
 
-No kit, `getUserProfile` tenta essa consulta e, se a Meta recusar, tenta achar o nome nos participantes da conversa (`GET /me/conversations`). Se as duas falharem, devolve vazio. O servidor de exemplo não chama essa função.
+No kit, `getUserProfile` tenta essa consulta e, se a Meta recusar, tenta achar o nome nos participantes da conversa (`GET /me/conversations`). Se as duas falharem, devolve vazio. Faz o mesmo quando a Meta responde sem erro e sem nome. O servidor de exemplo pergunta fora do webhook, como no Instagram ([capítulo 11](11-instagram.md)).
 
 ## Enviar
 
@@ -131,7 +131,7 @@ Mídia e texto vão em duas mensagens, nesta ordem: mídia, depois texto.
 
 No kit, `replyToMid` monta esse corpo. O formato vem da documentação e ainda não tem prova em produção: trate a recusa e reenvie sem a citação.
 
-A reação existe no construtor (`buildReaction`, com qualquer emoji) e na rota de envio do exemplo, mas, como nós não enviávamos reação no Messenger, esse caminho não tem prova em produção. Em `POST /messages`, uma mídia com `caption` no Messenger ou no Instagram sai sem a legenda: o exemplo não envia a segunda mensagem.
+A reação existe no construtor (`buildReaction`, com qualquer emoji) e na rota de envio do exemplo, mas, como nós não enviávamos reação no Messenger, esse caminho não tem prova em produção. Em `POST /messages`, uma mídia com `caption` no Messenger ou no Instagram vira duas mensagens, o arquivo e depois o texto. Texto acima do limite do canal é dividido. As partes saem em ordem e, se uma for recusada, as seguintes não saem (`earlier_part_failed`).
 
 ### Respostas rápidas, botões e cards
 
@@ -156,7 +156,7 @@ O Instagram aceita os três, com menos opções:
 
 > **Da documentação.** Limites lidos em dezembro de 2026: respostas rápidas ([Messenger](https://developers.facebook.com/docs/messenger-platform/send-messages/quick-replies), [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/quick-replies)), botões ([Messenger](https://developers.facebook.com/docs/messenger-platform/send-messages/template/button), [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/button-template)) e cards ([Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/generic-template)). A página de cards do Messenger não abriu para nós: o kit aplica nele os limites do Instagram. O limite de 1.000 no `payload` só está escrito para a resposta rápida do Messenger, e o kit o usa em todos os casos. Para o título do botão a Meta recomenda menos de 20 caracteres, sem dizer que recusa, e o kit não barra.
 
-**O que este kit faz.** Os construtores ficam em [`packages/core/src/pages/interactive.ts`](../packages/core/src/pages/interactive.ts) e recusam, antes de enviar, o que passa dos limites ou não existe no canal. A rota `POST /messages` do servidor de exemplo não os expõe.
+**O que este kit faz.** Os construtores ficam em [`packages/core/src/pages/interactive.ts`](../packages/core/src/pages/interactive.ts) e recusam, antes de enviar, o que passa dos limites ou não existe no canal. A rota `POST /messages` do servidor de exemplo aceita os três (`quick_replies`, `buttons` e `cards`) e responde 422 `not_supported` para o que o canal não tem. O corpo de cada um está no [`packages/server/README.md`](../packages/server/README.md). Imagem na resposta rápida e o pedido de telefone ou e-mail ficaram só no `core`.
 
 ### Responder um comentário em privado
 

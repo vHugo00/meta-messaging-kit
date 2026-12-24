@@ -201,6 +201,16 @@ export interface ButtonsInput {
   replyTo?: string | null | undefined
 }
 
+function assertLength(what: string, value: string | undefined, max: number): void {
+  if (value !== undefined && (value.trim() === '' || value.length > max)) {
+    throw new TypeError(`WhatsApp ${what} must have between 1 and ${max} characters`)
+  }
+}
+
+function assertUnique(what: string, ids: readonly string[]): void {
+  if (new Set(ids).size !== ids.length) throw new TypeError(`WhatsApp ${what} must be unique`)
+}
+
 function optionalParts(header: string | undefined, footer: string | undefined): Json {
   const parts: Json = {}
   if (header) parts.header = { type: 'text', text: header }
@@ -212,9 +222,19 @@ export function buildButtons(input: ButtonsInput): Json {
   if (input.buttons.length < 1 || input.buttons.length > 3) {
     throw new TypeError('WhatsApp reply buttons: between 1 and 3 buttons')
   }
-  if (input.buttons.some((button) => button.title.length > 20)) {
-    throw new TypeError('WhatsApp reply buttons: title limit is 20 characters')
+  assertLength('text with buttons', input.body, 1024)
+  for (const button of input.buttons) {
+    assertLength('button title', button.title, 20)
+    assertLength('button id', button.id, 256)
   }
+  assertUnique(
+    'button ids',
+    input.buttons.map((button) => button.id),
+  )
+  assertUnique(
+    'button titles',
+    input.buttons.map((button) => button.title),
+  )
   return {
     ...envelope(input.to),
     ...context(input.replyTo),
@@ -252,8 +272,23 @@ export interface ListInput {
 export function buildList(input: ListInput): Json {
   const rows = input.sections.reduce((total, section) => total + section.rows.length, 0)
   if (rows < 1 || rows > 10) throw new TypeError('WhatsApp list: between 1 and 10 rows in total')
-  if (input.button.length > 20)
-    throw new TypeError('WhatsApp list: button label limit is 20 characters')
+  assertLength('text with a list', input.body, 4096)
+  assertLength('list button label', input.button, 20)
+  for (const section of input.sections) {
+    assertLength('list section title', section.title, 24)
+    if (section.title === undefined && input.sections.length > 1) {
+      throw new TypeError('WhatsApp list: with more than one section, each one needs a title')
+    }
+    for (const row of section.rows) {
+      assertLength('list row id', row.id, 200)
+      assertLength('list row title', row.title, 24)
+      if (row.description) assertLength('list row description', row.description, 72)
+    }
+  }
+  assertUnique(
+    'list row ids',
+    input.sections.flatMap((section) => section.rows.map((row) => row.id)),
+  )
   return {
     ...envelope(input.to),
     ...context(input.replyTo),
@@ -287,6 +322,8 @@ export interface CtaUrlInput {
 }
 
 export function buildCtaUrl(input: CtaUrlInput): Json {
+  assertLength('text with a button', input.body, 1024)
+  assertLength('button title', input.displayText, 20)
   return {
     ...envelope(input.to),
     type: 'interactive',

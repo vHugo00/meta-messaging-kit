@@ -99,9 +99,28 @@ curl -s http://127.0.0.1:3000/messages \
   -d '{"connectionId":"CONNECTION_ID","to":"15551234567","message":{"type":"text","text":"Hello"}}'
 ```
 
-`message` is one of `text`, `media` (`mediaType`, `link`, `caption`), `template` (`name`,
-`language`, `body`, WhatsApp only) or `reaction` (`messageId`, `emoji`). On Instagram and
-Messenger, `"humanAgent": true` sends with the `HUMAN_AGENT` tag, for a person answering
+`message.type` is one of:
+
+| Type | Fields | Channels |
+|---|---|---|
+| `text` | `text` | all |
+| `media` | `mediaType`, `link`, `caption` | all |
+| `reaction` | `messageId`, `emoji` | all. Only the heart on Instagram |
+| `buttons` | `text`, `buttons` | all. A button is `{ type: "reply", id, title }`, `{ type: "url", title, url }` or, on Messenger, `{ type: "call", title, phoneNumber }`. WhatsApp takes up to 3 `reply` or a single `url` |
+| `list` | `text`, `button`, `sections` (`title`, `rows` with `id`, `title`, `description`) | WhatsApp |
+| `quick_replies` | `text`, `replies` (`id`, `title`) | Instagram, Messenger |
+| `cards` | `cards` (`title`, `subtitle`, `imageUrl`, `url`, `buttons`) | Instagram, Messenger |
+| `template` | `name`, `language`, `body` | WhatsApp |
+
+The `id` comes back in the webhook when the person taps. What a channel does not have is
+refused with 422 `not_supported`, and what is above its limits with 400 `invalid_message`.
+
+One request can become several messages. On Instagram and Messenger a text above the limit goes
+in pieces, and a caption goes as a text after the file, as it does for audio on WhatsApp. The
+answer has the first one, and all of them in `parts`. They leave in order, and when one is
+refused the next ones fail with `earlier_part_failed`.
+
+On Instagram and Messenger, `"humanAgent": true` sends with the `HUMAN_AGENT` tag, for a person answering
 between 24 hours and 7 days after the last customer message.
 
 Errors are always `{ "error": "stable_code" }`, sometimes with a sentence written here. The
@@ -132,6 +151,7 @@ text Meta sends is never passed on to the caller.
 
  token vault (AES-256-GCM) ◀── connections ◀── Embedded Signup, Page login
  every day: token refresh, retention
+ every 15 seconds: names of Instagram and Messenger contacts
  every minute: Page choices nobody finished
 ```
 
@@ -155,6 +175,11 @@ The decisions behind it:
   its receipts can come in any order and end in the same state.
 - **A deletion wins in any order.** The content is erased when the news arrives. If the message
   is not stored yet, the news waits for it in `pending_statuses` for 8 days.
+- **Edits and reactions wait too.** For the same 8 days. An older edit never replaces a newer one,
+  and none brings a deleted message back.
+- **A message does not wait for a name.** Instagram and Messenger webhooks bring only an id. A
+  job asks for the names every 15 seconds, and gives up after 4 failures until the account is
+  connected again.
 - **A refusal about the account stops the account.** Billing, a lost registration or a
   restriction would refuse the next message too, so the connection turns `blocked` and
   `POST /messages` answers 409 `connection_blocked`. Webhooks are still stored. With a billing
@@ -186,11 +211,11 @@ The decisions behind it:
 | `oauth_nonces` | Nonces of issued OAuth states, to refuse a replay |
 | `page_selections` | What a person granted in the Page login, encrypted, until they choose. Valid for 15 minutes, and deleted by the worker within a minute after that |
 | `inbox` | Normalized webhook events with the raw payload, state, attempts, `next_attempt_at` |
-| `outbox` | Sends waiting for Meta, with the idempotency key |
+| `outbox` | Sends waiting for Meta, with the idempotency key and, when a request became several messages, the part |
 | `queue_lanes` | The per conversation lock of both queues |
-| `conversations` | Contact and `last_inbound_at`, the start of the 24 hour window |
+| `conversations` | Contact, name and `last_inbound_at`, the start of the 24 hour window |
 | `messages` | Inbound and outbound messages with the delivery status |
-| `pending_statuses` | Receipts and deletions that arrived before their message |
+| `pending_statuses` | Receipts, deletions, edits and reactions that arrived before their message |
 | `deletion_requests` | Confirmation codes of data deletion requests |
 
 ## Compliance callbacks
@@ -240,9 +265,8 @@ refuses a database whose name does not contain `test`.
   hide it, opens another conversation.
 - Reactions and edits inside the imported history. Coexistence as a whole follows the
   documentation and was not tried with a real phone yet.
-- Buttons, lists, quick replies, cards and private replies to comments. The core builds them, but
-  `POST /messages` does not accept them.
-- Media download and storage, templates management, contact profiles. The
+- Private replies to comments. The core builds them, but `POST /messages` does not accept them.
+- Media download and storage, templates management, contact pictures. The
   core has the functions; the inbox handler has the place to call them.
 - Rate limiting, metrics and alerting. A `dead` job is a row to look at, nothing pages you.
 - Exactly once delivery to Meta. The Graph API has no idempotency key for sends, so a worker

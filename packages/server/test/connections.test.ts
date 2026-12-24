@@ -431,17 +431,20 @@ describe.skipIf(databaseUrl === null)('connections', () => {
     }
   })
 
-  it('waits for a deleted message as long as Meta may still deliver it', async () => {
-    for (const age of ['7 days', '9 days']) {
-      await h.sql`
+  it.each(['deleted', 'edited', 'reaction'])(
+    'waits for the message of a pending %s as long as Meta may still deliver it',
+    async (status) => {
+      for (const age of ['7 days', '9 days']) {
+        await h.sql`
         insert into pending_statuses (account_id, channel, external_id, status, created_at)
-        values (${h.ctx.accountId}, 'whatsapp', ${age}, 'deleted', now() - ${age}::interval)`
-    }
-    await housekeeping(h.ctx)
-    expect(await h.sql`select external_id from pending_statuses`).toEqual([
-      { external_id: '7 days' },
-    ])
-  })
+        values (${h.ctx.accountId}, 'whatsapp', ${age}, ${status}, now() - ${age}::interval)`
+      }
+      await housekeeping(h.ctx)
+      expect(await h.sql`select external_id from pending_statuses`).toEqual([
+        { external_id: '7 days' },
+      ])
+    },
+  )
 
   describe('compliance callbacks', () => {
     const form = (signedRequest: string) => ({

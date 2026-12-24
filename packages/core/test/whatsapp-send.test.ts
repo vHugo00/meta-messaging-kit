@@ -273,6 +273,42 @@ describe('reaction, interactive and read receipts', () => {
     ).toThrow(TypeError)
   })
 
+  it.each([
+    ['an id twice', { body: 'x', buttons: [1, 2].map((n) => ({ id: 'a', title: `${n}` })) }],
+    ['a title twice', { body: 'x', buttons: ['a', 'b'].map((id) => ({ id, title: 'Yes' })) }],
+    ['an id above 256', { body: 'x', buttons: [{ id: 'x'.repeat(257), title: 'Yes' }] }],
+    ['a text above 1024', { body: 'x'.repeat(1025), buttons: [{ id: 'a', title: 'Yes' }] }],
+  ])('refuses buttons with %s', (_what, input) => {
+    expect(() => buildButtons({ to, ...input })).toThrow(TypeError)
+  })
+
+  it.each([
+    ['two sections and one without a title', [{ title: 'A', rows: [1] }, { rows: [2] }]],
+    ['a section title above 24', [{ title: 'x'.repeat(25), rows: [1] }]],
+    ['an id twice', [{ rows: [1, 1] }]],
+  ])('refuses a list with %s', (_what, sections) => {
+    expect(() =>
+      buildList({
+        to,
+        body: 'x',
+        button: 'Open',
+        sections: sections.map(({ rows, ...section }) => ({
+          ...section,
+          rows: rows.map((n) => ({ id: `${n}`, title: `${n}` })),
+        })),
+      }),
+    ).toThrow(TypeError)
+  })
+
+  it('refuses a list row above the limits', () => {
+    for (const extra of [{ title: 'x'.repeat(25) }, { description: 'x'.repeat(73) }]) {
+      const rows = [{ id: 'a', title: 'A', ...extra }]
+      expect(() => buildList({ to, body: 'x', button: 'Open', sections: [{ rows }] })).toThrow(
+        TypeError,
+      )
+    }
+  })
+
   it('builds a list and a URL button', () => {
     const list = buildList({
       to,
@@ -280,7 +316,7 @@ describe('reaction, interactive and read receipts', () => {
       button: 'Plans',
       sections: [
         { title: 'Monthly', rows: [{ id: 'basic', title: 'Basic', description: 'Up to 3 users' }] },
-        { rows: [{ id: 'pro', title: 'Pro' }] },
+        { title: 'Yearly', rows: [{ id: 'pro', title: 'Pro' }] },
       ],
     })
     expect(list.interactive).toEqual({
@@ -293,7 +329,7 @@ describe('reaction, interactive and read receipts', () => {
             title: 'Monthly',
             rows: [{ id: 'basic', title: 'Basic', description: 'Up to 3 users' }],
           },
-          { rows: [{ id: 'pro', title: 'Pro' }] },
+          { title: 'Yearly', rows: [{ id: 'pro', title: 'Pro' }] },
         ],
       },
     })

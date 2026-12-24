@@ -24,9 +24,9 @@ export async function messageRoutes(app: FastifyInstance, ctx: AppContext): Prom
       const result = await enqueueMessage(ctx, key, parsed.data)
       switch (result.outcome) {
         case 'queued':
-          return reply.code(202).send({ ...result.message, replayed: false })
+          return reply.code(202).send({ ...result.parts[0], replayed: false, parts: result.parts })
         case 'replayed':
-          return reply.code(200).send({ ...result.message, replayed: true })
+          return reply.code(200).send({ ...result.parts[0], replayed: true, parts: result.parts })
         case 'key_reused':
           return reply.code(409).send({ error: 'idempotency_key_reused' })
         case 'connection_not_found':
