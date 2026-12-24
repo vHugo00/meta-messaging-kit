@@ -483,14 +483,16 @@ describe('Page tokens, subscription and profiles', () => {
     const { fetch, calls } = mockFetch(() => json({ success: true }))
     await subscribePageToApp(client(fetch), PAGE_ID, messenger.DEFAULT_SUBSCRIBED_FIELDS)
     await subscribePageToApp(client(fetch), PAGE_ID, instagram.DEFAULT_SUBSCRIBED_FIELDS)
-    await subscribePageToApp(client(fetch), PAGE_ID, ['messages', 'feed'], { allowUnlisted: true })
+    await subscribePageToApp(client(fetch), PAGE_ID, ['messages', 'mention'], {
+      allowUnlisted: true,
+    })
     await unsubscribePageFromApp(client(fetch), PAGE_ID)
     expect(calls[0]?.method).toBe('POST')
     expect(calls[0]?.url.pathname).toBe(`/v25.0/${PAGE_ID}/subscribed_apps`)
     expect(calls[0]?.url.searchParams.get('subscribed_fields')).toBe(
       messenger.DEFAULT_SUBSCRIBED_FIELDS.join(','),
     )
-    expect(calls[2]?.url.searchParams.get('subscribed_fields')).toBe('messages,feed')
+    expect(calls[2]?.url.searchParams.get('subscribed_fields')).toBe('messages,mention')
     expect(calls[3]?.method).toBe('DELETE')
   })
 
@@ -510,19 +512,19 @@ describe('Page tokens, subscription and profiles', () => {
   it('refuses invalid names before calling Meta, which would reject the whole call', async () => {
     const { fetch, calls } = mockFetch([])
     expect(
-      invalidSubscriptionFields(['messages', 'messaging_seen', 'messaging_reactions', 'feed']),
+      invalidSubscriptionFields(['messages', 'messaging_seen', 'messaging_reactions', 'mention']),
     ).toEqual([
       { field: 'messaging_seen', suggestion: 'message_reads' },
       { field: 'messaging_reactions', suggestion: 'message_reactions' },
-      { field: 'feed', suggestion: null },
+      { field: 'mention', suggestion: null },
     ])
-    expect(invalidSubscriptionFields(['standby', 'business_integrity'])).toEqual([])
+    expect(invalidSubscriptionFields(['standby', 'business_integrity', 'feed'])).toEqual([])
     await expect(
       subscribePageToApp(client(fetch), PAGE_ID, ['messages', 'messaging_seen']),
     ).rejects.toThrow('messaging_seen (use message_reads)')
-    await expect(subscribePageToApp(client(fetch), PAGE_ID, ['messages', 'feed'])).rejects.toThrow(
-      'feed',
-    )
+    await expect(
+      subscribePageToApp(client(fetch), PAGE_ID, ['messages', 'mention']),
+    ).rejects.toThrow('mention')
     await expect(
       subscribePageToApp(client(fetch), PAGE_ID, ['messaging_seen'], { allowUnlisted: true }),
     ).rejects.toThrow(TypeError)

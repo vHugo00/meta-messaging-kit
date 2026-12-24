@@ -38,12 +38,15 @@ export async function pageRoutes(app: FastifyInstance, ctx: AppContext): Promise
     await ctx.sql`
       insert into oauth_nonces (nonce, account_id, purpose, expires_at)
       values (${created.nonce}, ${ctx.accountId}, ${channel}, ${new Date(created.expiresAt)})`
+    const scopes = channel === 'instagram' ? instagram.INSTAGRAM_SCOPES : messenger.MESSENGER_SCOPES
+    const forComments =
+      ctx.env.PAGE_COMMENTS && channel === 'instagram' ? instagram.INSTAGRAM_COMMENT_SCOPES : []
     const url = oauth.buildLoginUrl({
       appId: ctx.env.META_APP_ID,
       redirectUri: redirectUri(ctx),
       state: created.state,
       configId: ctx.env.META_PAGES_LOGIN_CONFIG_ID,
-      scopes: channel === 'instagram' ? instagram.INSTAGRAM_SCOPES : messenger.MESSENGER_SCOPES,
+      scopes: [...scopes, ...forComments],
       version: ctx.env.META_GRAPH_VERSION,
     })
     return { url }

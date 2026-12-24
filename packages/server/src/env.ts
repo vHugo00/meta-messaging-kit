@@ -24,6 +24,7 @@ const schema = z
       .regex(/^v\d+\.\d+$/)
       .optional(),
     META_PAGES_LOGIN_CONFIG_ID: z.string().regex(/^\d+$/).optional(),
+    PAGE_COMMENTS: z.stringbool().default(false),
     WHATSAPP_VERIFY_TOKEN: z.string().min(16),
     INSTAGRAM_VERIFY_TOKEN: z.string().min(16),
     MESSENGER_VERIFY_TOKEN: z.string().min(16),

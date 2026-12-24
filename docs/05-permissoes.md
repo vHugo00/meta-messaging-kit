@@ -66,7 +66,7 @@ Não adicione à análise o que o produto não usa. Cada permissão extra pede v
 | `paid_marketing_messages`, `marketing_messages_messenger` | Só para enviar marketing pago no Messenger, que este tipo de atendimento não envia |
 | `pages_utility_messaging` | Só para enviar modelos de utilidade no Messenger |
 | `instagram_content_publish` | Só para publicar no feed ou nos stories |
-| `instagram_manage_comments` | Só para moderar comentários ou responder um comentário em privado ([capítulo 12](12-messenger.md)) |
+| `instagram_manage_comments` | Só para moderar comentários ou responder um comentário em privado ([capítulo 12](12-messenger.md)). No kit, só é pedida com `PAGE_COMMENTS=true` |
 | `instagram_manage_insights` | Só para métricas do perfil |
 | `leads_retrieval`, `catalog_management` | Outros produtos |
 | `ads_management` | Só para criar ou editar anúncios. Se o seu produto só lê métricas, a de leitura basta |

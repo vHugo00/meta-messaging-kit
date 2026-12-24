@@ -361,6 +361,60 @@ function parseItem(env: Envelope, rawItem: unknown, field: string): MessagingEve
   return unknown(env, item, present === null ? 'unhandled_event' : `unhandled_${present}`, field)
 }
 
+const COMMENT_VERBS: Record<string, 'added' | 'edited' | 'removed'> = {
+  add: 'added',
+  edit: 'edited',
+  edited: 'edited',
+  remove: 'removed',
+  delete: 'removed',
+}
+
+/** `null` for a change that is not about a comment: `feed` also brings posts, likes and shares. */
+function parseComment(env: Envelope, change: Json, field: string | null): MessagingEvent | null {
+  const value = rec(change.value)
+  const onPage = env.channel === 'messenger' && field === 'feed' && value.item === 'comment'
+  const live = field === 'live_comments'
+  if (!onPage && !(env.channel === 'instagram' && (live || field === 'comments'))) return null
+  const id = str(value.comment_id) ?? (onPage ? null : str(value.id))
+  const action = onPage ? COMMENT_VERBS[str(value.verb) ?? ''] : 'added'
+  if (id === null || action === undefined) return null
+
+  const author = rec(value.from)
+  const authorId = str(author.id)
+  const media = rec(value.media)
+  const createdAt = toMillis(value.created_time) ?? (action === 'added' ? env.entryTime : null)
+  // An edit still carries the time of the comment, so when it happened is in the envelope.
+  const timestamp = action === 'added' ? createdAt : (env.entryTime ?? createdAt)
+  return {
+    ...base(env, change),
+    kind: 'comment',
+    from:
+      authorId === null
+        ? null
+        : {
+            id: authorId,
+            phone: null,
+            userId: null,
+            username: str(author.username),
+            name: str(author.name),
+          },
+    timestamp,
+    // Nothing tells two edits of the same second apart.
+    dedupeKey: action === 'edited' ? null : `${env.channel}:comment:${action}:${id}`,
+    comment: {
+      id,
+      action,
+      parentId: str(value.parent_id),
+      postId: onPage ? str(value.post_id) : str(media.id),
+      text: action === 'removed' ? null : text(onPage ? value.message : value.text),
+      own: authorId !== null && authorId === env.accountId,
+      live,
+      adId: str(onPage ? value.ad_id : media.ad_id),
+      createdAt,
+    },
+  }
+}
+
 /**
  * Parses an Instagram or Messenger webhook body. Never throws: unknown shapes come back as
  * `unknown` or `unsupported` events with the raw payload attached.
@@ -379,9 +433,12 @@ export function parsePageWebhook(channel: PageChannel, body: unknown): Messaging
       // Events for an app that is not the thread owner (handover protocol). Reported, not parsed.
       for (const item of arr(entry.standby))
         events.push(unknown(env, item, 'standby_event', 'standby'))
-      // Comments, mentions and other non messaging subscriptions.
+      // What is not a message: comments, and whatever else the app subscribed to.
       for (const change of arr(entry.changes)) {
-        events.push(unknown(env, change, 'unhandled_field', str(rec(change).field)))
+        const field = str(rec(change).field)
+        events.push(
+          parseComment(env, rec(change), field) ?? unknown(env, change, 'unhandled_field', field),
+        )
       }
     }
     return events.length > 0 ? events : [unknown(empty, body, 'empty_body', null)]

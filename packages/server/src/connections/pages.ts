@@ -205,8 +205,15 @@ export async function readPageSelection(
   }
 }
 
-async function subscribedFields(ctx: AppContext, channel: PageChannel, pageId: string) {
-  if (channel === 'messenger') return messenger.DEFAULT_SUBSCRIBED_FIELDS
+async function subscribedFields(
+  ctx: AppContext,
+  channel: PageChannel,
+  pageId: string,
+): Promise<readonly string[]> {
+  const forMessenger = ctx.env.PAGE_COMMENTS
+    ? [...messenger.DEFAULT_SUBSCRIBED_FIELDS, 'feed']
+    : messenger.DEFAULT_SUBSCRIBED_FIELDS
+  if (channel === 'messenger') return forMessenger
   const [messengerOnPage] = await ctx.sql`
     select 1 from connections
     where account_id = ${ctx.accountId} and channel = 'messenger'
@@ -214,7 +221,7 @@ async function subscribedFields(ctx: AppContext, channel: PageChannel, pageId: s
     limit 1`
   // subscribed_apps replaces the field list of the Page, so a Page used by both channels must
   // keep the wider Messenger list.
-  return messengerOnPage ? messenger.DEFAULT_SUBSCRIBED_FIELDS : instagram.DEFAULT_SUBSCRIBED_FIELDS
+  return messengerOnPage ? forMessenger : instagram.DEFAULT_SUBSCRIBED_FIELDS
 }
 
 /**

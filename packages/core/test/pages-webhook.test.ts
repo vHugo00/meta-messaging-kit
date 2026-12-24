@@ -24,6 +24,104 @@ const ig = <K extends MessagingEventKind>(item: Record<string, unknown>, kind: K
 const ms = <K extends MessagingEventKind>(item: Record<string, unknown>, kind: K) =>
   only(messengerApi.parseWebhook(messenger(item)), kind)
 
+describe('comments', () => {
+  const time = ENTRY_TIME_MS / 1000
+  const change = (object: string, id: string, field: string, value: Record<string, unknown>) => ({
+    object,
+    entry: [{ id, time, changes: [{ field, value }] }],
+  })
+  const feed = (value: Record<string, unknown>) =>
+    messengerApi.parseWebhook(
+      change('page', PAGE_ID, 'feed', {
+        item: 'comment',
+        verb: 'add',
+        from: { id: CUSTOMER_PSID, name: 'Maria Example' },
+        post_id: `${PAGE_ID}_10`,
+        comment_id: '10_20',
+        parent_id: `${PAGE_ID}_10`,
+        created_time: SENT_AT_MS / 1000,
+        message: 'How much?',
+        ...value,
+      }),
+    )
+  const onInstagram = (field: string, value: Record<string, unknown> = {}) =>
+    instagramApi.parseWebhook(
+      change('instagram', IG_ACCOUNT_ID, field, {
+        from: { id: CUSTOMER_IGSID, username: 'maria.example' },
+        comment_id: '17800000000000001',
+        text: 'How much?',
+        media: { id: '17900000000000001', ad_id: '120000000000001' },
+        ...value,
+      }),
+    )
+
+  it('reads a comment on a post of the Page', () => {
+    expect(only(feed({}), 'comment')).toMatchObject({
+      channel: 'messenger',
+      accountId: PAGE_ID,
+      from: { id: CUSTOMER_PSID, name: 'Maria Example' },
+      timestamp: SENT_AT_MS,
+      dedupeKey: 'messenger:comment:added:10_20',
+      comment: {
+        id: '10_20',
+        action: 'added',
+        parentId: `${PAGE_ID}_10`,
+        postId: `${PAGE_ID}_10`,
+        text: 'How much?',
+        own: false,
+        live: false,
+        createdAt: SENT_AT_MS,
+      },
+    })
+  })
+
+  it('tells edits and removals apart, by the time of the webhook', () => {
+    expect(only(feed({ verb: 'edited', message: 'How much is it?' }), 'comment')).toMatchObject({
+      timestamp: ENTRY_TIME_MS,
+      dedupeKey: null,
+      comment: { action: 'edited', text: 'How much is it?', createdAt: SENT_AT_MS },
+    })
+    expect(only(feed({ verb: 'remove' }), 'comment').comment).toMatchObject({
+      action: 'removed',
+      text: null,
+    })
+  })
+
+  it('knows its own comments, on both channels', () => {
+    expect(only(feed({ from: { id: PAGE_ID } }), 'comment').comment.own).toBe(true)
+    const reply = onInstagram('comments', { from: { id: IG_ACCOUNT_ID } })
+    expect(only(reply, 'comment').comment.own).toBe(true)
+  })
+
+  it('reads Instagram comments, with either name for the id', () => {
+    const event = only(onInstagram('comments', { parent_id: '178' }), 'comment')
+    expect(event).toMatchObject({
+      from: { id: CUSTOMER_IGSID, username: 'maria.example' },
+      timestamp: ENTRY_TIME_MS,
+      comment: {
+        id: '17800000000000001',
+        parentId: '178',
+        postId: '17900000000000001',
+        adId: '120000000000001',
+        live: false,
+      },
+    })
+    const other = onInstagram('live_comments', { comment_id: undefined, id: '17800000000000002' })
+    expect(only(other, 'comment').comment).toMatchObject({ id: '17800000000000002', live: true })
+  })
+
+  it.each([
+    ['a like', { item: 'reaction' }],
+    ['a hidden comment', { verb: 'hide' }],
+    ['a comment without an id', { comment_id: undefined }],
+  ])('leaves %s as unknown', (_what, value) => {
+    expect(only(feed(value), 'unknown').unknown).toEqual({
+      reason: 'unhandled_field',
+      field: 'feed',
+    })
+  })
+})
+
 describe('Instagram messages', () => {
   it('normalizes a text message', () => {
     const event = ig(items.text, 'message')
@@ -418,7 +516,7 @@ describe('robustness', () => {
           time: 1767268900,
           messaging: ['nope'],
           standby: [{ sender: { id: CUSTOMER_IGSID } }],
-          changes: [{ field: 'comments', value: { id: '1' } }],
+          changes: [{ field: 'mentions', value: { comment_id: '1' } }],
         },
       ],
     }
@@ -428,7 +526,7 @@ describe('robustness', () => {
       'standby_event',
       'unhandled_field',
     ])
-    expect(events[2]).toMatchObject({ unknown: { field: 'comments' }, timestamp: 1767268900000 })
+    expect(events[2]).toMatchObject({ unknown: { field: 'mentions' }, timestamp: 1767268900000 })
   })
 
   it('survives a payload whose getters throw', () => {

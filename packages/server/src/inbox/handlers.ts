@@ -1,4 +1,5 @@
 import { classifyMetaError, type MessagingEvent } from '@meta-messaging-kit/core'
+import { storeComment } from '../comments.ts'
 import { blockConnection, notActivatedSince } from '../connections/state.ts'
 import type { AppContext } from '../context.ts'
 import type { Tx } from '../db.ts'
@@ -97,6 +98,7 @@ async function storeEcho(
        ${event.externalId}, ${type}, ${JSON.stringify(content)}::text::jsonb, 'sent', ${at})
     on conflict (account_id, channel, external_id) where external_id is not null
     do update set occurred_at = excluded.occurred_at,
+      conversation_id = coalesce(messages.conversation_id, excluded.conversation_id),
       type = case when messages.type = 'unsupported' and messages.deleted_at is null
                   then excluded.type else messages.type end,
       content = case when messages.type = 'unsupported' and messages.deleted_at is null
@@ -231,6 +233,10 @@ export async function handleInboxEvent(ctx: AppContext, job: Job): Promise<Commi
         await eraseMessage(tx, messageRef(job, event.deleted.messageId))
         return
       }
+
+      case 'comment':
+        await storeComment(tx, job, event)
+        return
 
       case 'contact_sync':
         await storeContacts(tx, job, event)

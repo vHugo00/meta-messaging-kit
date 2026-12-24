@@ -17,8 +17,12 @@ interface ConnectionRef {
   account_id: string
 }
 
-/** The customer, whoever did it, so that one conversation stays in one lane. */
+/**
+ * The customer, whoever did it, so that one conversation stays in one lane. A comment has a lane
+ * of its own: who removes it may not be who wrote it.
+ */
 export function contactOf(event: MessagingEvent): string | null {
+  if (event.kind === 'comment') return `comment:${event.comment.id}`
   const contact = event.kind === 'status' ? event.status.recipient : (event.to ?? event.from)
   return contact?.id ?? null
 }

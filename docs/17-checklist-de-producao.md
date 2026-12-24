@@ -129,7 +129,7 @@ O pacote `server` é um exemplo para ler e adaptar. Estes são os limites conhec
 
 - [ ] **O envio é "pelo menos uma vez", não "exatamente uma vez".** A Graph não tem chave de idempotência para envio. Se o processo morre depois de a Meta aceitar a mensagem e antes de o banco confirmar a gravação, o trabalho volta para a fila depois de 5 minutos e a mesma mensagem **é enviada de novo**. A chave `Idempotency-Key` de `POST /messages` protege contra o seu cliente repetir o pedido, não contra essa queda. Decida o que fazer: aceitar a duplicata rara, ou conferir pelo eco antes de reenviar.
 - [ ] **Sem controle de ritmo.** A fila reage aos erros de vazão da Meta (`130429`, `131056`), mas não se segura antes.
-- [ ] **A resposta privada a comentário não tem rota.** O construtor está no `core` ([12](12-messenger.md)).
+- [ ] **Comentário só tem resposta privada, uma, em texto.** Não há resposta pública, nem moderação, nem tela. Com `PAGE_COMMENTS`, o `feed` traz também posts e curtidas, que ficam na `inbox` até a limpeza ([12](12-messenger.md)).
 - [ ] **Texto longo só é dividido no Instagram e no Messenger.** No WhatsApp, acima de 4.096 caracteres o pedido é recusado.
 
 ### Conexão

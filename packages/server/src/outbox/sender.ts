@@ -9,6 +9,7 @@ import {
   messenger,
   whatsapp,
 } from '@meta-messaging-kit/core'
+import { openConversation } from '../comments.ts'
 import { blockConnection, requireReauth, sendRefusal } from '../connections/state.ts'
 import { type AppContext, graphClient, tokenContext } from '../context.ts'
 import type { Tx } from '../db.ts'
@@ -62,16 +63,40 @@ export function classifySendFailure(error: unknown, channel: Channel): SendFailu
   }
 }
 
-async function send(ctx: AppContext, job: Job): Promise<string | null> {
+function commentOf(job: Job): string | null {
+  const { recipient } = job.payload as { recipient?: { comment_id?: string } }
+  return recipient?.comment_id ?? null
+}
+
+/**
+ * Meta takes one private reply per comment and does not document how it refuses the second. An
+ * error nobody knows is not worth repeating, and after a try whose answer was lost it may mean
+ * that the first one arrived.
+ */
+function classifyFailure(error: unknown, job: Job): SendFailure {
+  const failure = classifySendFailure(error, job.channel)
+  if (commentOf(job) === null || failure.reason !== 'unknown') return failure
+  return { ...failure, action: 'dead', reason: job.attempts > 1 ? 'unconfirmed' : 'unknown' }
+}
+
+interface Sent {
+  externalId: string | null
+  /** Private reply only: the id of who commented, which nobody knew before. */
+  newContactId: string | null
+}
+
+async function send(ctx: AppContext, job: Job): Promise<Sent> {
   const [connection] = await ctx.sql<
     {
       external_account_id: string
+      external_parent_id: string | null
       encrypted_token: string | null
       status: string
       status_reason: string | null
     }[]
   >`
-    select external_account_id, encrypted_token, status, status_reason from connections
+    select external_account_id, external_parent_id, encrypted_token, status, status_reason
+    from connections
     where id = ${job.connectionId} and account_id = ${job.accountId}`
   if (!connection) throw new SendRefused('connection_not_active')
   // The status may have changed while the message waited in the queue.
@@ -83,10 +108,21 @@ async function send(ctx: AppContext, job: Job): Promise<string | null> {
   const client = graphClient(ctx, token)
   if (job.channel === 'whatsapp') {
     const result = await whatsapp.sendMessage(client, connection.external_account_id, payload)
-    return result.messageId
+    return { externalId: result.messageId, newContactId: null }
   }
   const pages = job.channel === 'instagram' ? instagram : messenger
-  return (await pages.sendMessage(client, payload)).messageId
+  if (commentOf(job) === null) {
+    return { externalId: (await pages.sendMessage(client, payload)).messageId, newContactId: null }
+  }
+  const [removed] = await ctx.sql`
+    select 1 from comments
+    where reply_message_id = ${job.messageId} and account_id = ${job.accountId}
+      and deleted_at is not null`
+  if (removed) throw new SendRefused('comment_deleted')
+  // Private replies go to the Page, which on Instagram is the parent of the account.
+  const pageId = connection.external_parent_id ?? connection.external_account_id
+  const result = await pages.sendPrivateReply(client, pageId, payload)
+  return { externalId: result.messageId, newContactId: result.recipientId }
 }
 
 /**
@@ -95,10 +131,11 @@ async function send(ctx: AppContext, job: Job): Promise<string | null> {
  * gave to this message. Until it comes the message has a later one, or the customer reading the
  * message before it would count as reading this one too.
  */
-function recordSent(job: Job, externalId: string | null): Commit {
+function recordSent(job: Job, { externalId, newContactId }: Sent): Commit {
   return async (tx) => {
     if (job.messageId === null) return
     if (externalId !== null) await lockMessages(tx, job, [externalId])
+    if (newContactId !== null) await openConversation(tx, job, newContactId)
     await tx`
       select 1 from conversations
       where id = (
@@ -174,9 +211,9 @@ export function createOutboxWorker(
     pollMs: ctx.env.WORKER_POLL_MS,
     maxAttempts: ctx.env.QUEUE_MAX_ATTEMPTS,
     handle: async (job) => recordSent(job, await send(ctx, job)),
-    classify: (error, job) => classifySendFailure(error, job.channel),
+    classify: classifyFailure,
     async onDead(tx, job, error) {
-      const { reason, errorCode, connection } = classifySendFailure(error, job.channel)
+      const { reason, errorCode, connection } = classifyFailure(error, job)
       if (job.messageId !== null) {
         await tx`
           update messages

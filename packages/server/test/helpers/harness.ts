@@ -115,7 +115,7 @@ export async function createHarness(): Promise<Harness> {
       graph.reset()
       lines.length = 0
       await sql`
-        truncate connections, app_syncs, contacts, oauth_nonces, page_selections, conversations, messages,
+        truncate comments, connections, app_syncs, contacts, oauth_nonces, page_selections, conversations, messages,
           pending_statuses, queue_lanes, inbox, outbox, deletion_requests restart identity cascade`
       await sql`delete from accounts where id <> ${ctx.accountId}`
     },
