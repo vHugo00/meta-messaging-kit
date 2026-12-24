@@ -4,7 +4,7 @@ name: Publish core
 # publish until the package settings on npmjs.com are changed too.
 on:
   push:
-    tags: ['core-v*']
+    tags: ["core-v*"]
 
 permissions:
   contents: read
