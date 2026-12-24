@@ -1,0 +1,20 @@
+name: Feature
+description: A Meta feature or helper that is missing. Pode escrever em português.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to Meta's documentation
+  - type: checkboxes
+    id: tested
+    attributes:
+      label: Experience
+      options:
+        - label: I already use this feature in production and can tell how it behaves

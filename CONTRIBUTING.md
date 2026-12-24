@@ -26,6 +26,7 @@ Thanks for helping. A few rules keep this repository useful as a reference.
   guide describes that behaviour.
 - A change in the database is a new file in `packages/server/migrations/`. A file that was
   already published is not edited: whoever ran it would never get the change.
+- A change that users of the library notice gets a line in [`CHANGELOG.md`](CHANGELOG.md).
 - Commit messages follow Conventional Commits (`fix(core): ...`, `docs: ...`).
 
 ## Fixtures and examples
@@ -48,5 +49,4 @@ Thanks for helping. A few rules keep this repository useful as a reference.
 
 ## Security
 
-Do not open a public issue for a vulnerability. Report it privately to the maintainer through
-the security advisories of the repository.
+Do not open a public issue for a vulnerability. See [`SECURITY.md`](SECURITY.md).
