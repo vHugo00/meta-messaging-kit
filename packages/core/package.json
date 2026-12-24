@@ -1,6 +1,6 @@
 {
   "name": "@meta-messaging-kit/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Runtime agnostic building blocks for the official Meta messaging APIs: WhatsApp Cloud API, Instagram Messaging and Messenger.",
   "keywords": [
     "whatsapp",

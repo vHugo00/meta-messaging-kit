@@ -49,8 +49,13 @@ Thanks for helping. A few rules keep this repository useful as a reference.
 
 ## Releasing the core
 
-Publish with `pnpm publish` from `packages/core`, never `npm publish`: only pnpm copies the root
-`LICENSE` into the package. Tag the commit as `core-vX.Y.Z`.
+1. In a pull request, raise `version` in `packages/core/package.json`, date the entry in
+   `CHANGELOG.md` and update the version in `README.md`.
+2. After the merge, tag that commit on `main` and push the tag:
+   `git tag core-vX.Y.Z && git push origin core-vX.Y.Z`.
+
+[`publish.yml`](.github/workflows/publish.yml) checks, packs and publishes to npm through trusted
+publishing. No npm token is stored anywhere.
 
 ## Security
 
