@@ -21,6 +21,9 @@ export type MetaErrorReason =
   | 'payment_issue'
   | 'account_restricted'
   | 'thread_owned_by_other_app'
+  | 'comment_already_replied'
+  | 'comment_not_repliable'
+  | 'comment_not_found'
   | 'phone_not_registered'
   | 'media_error'
   | 'attachment_format'
@@ -254,6 +257,29 @@ export const META_ERROR_CATALOGUE: readonly MetaErrorRule[] = [
     action: 'fail',
     blame: 'sender',
     summary: 'Another app controls this conversation, which can be the AI agent of Meta.',
+  },
+  {
+    code: 10900,
+    channels: PAGE_CHANNELS,
+    reason: 'comment_already_replied',
+    action: 'fail',
+    blame: 'request',
+    summary: 'This comment already got its private reply. Meta takes only one.',
+  },
+  {
+    code: 10903,
+    channels: PAGE_CHANNELS,
+    reason: 'comment_not_repliable',
+    action: 'fail',
+    blame: 'request',
+    summary: 'Meta takes no private reply to this comment, for example when a Page wrote it.',
+  },
+  {
+    subcode: 1893060,
+    reason: 'comment_not_found',
+    action: 'fail',
+    blame: 'request',
+    summary: 'The comment does not exist: removed, or the id is wrong.',
   },
   {
     subcode: 2534013,

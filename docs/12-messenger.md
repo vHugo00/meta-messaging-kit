@@ -177,7 +177,9 @@ Quem comenta num post pode receber uma mensagem privada, mesmo sem nunca ter esc
 
 No Messenger também dá para responder a um post de visitante, com `post_id` no lugar de `comment_id`.
 
-> **Da documentação.** Fontes: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) e [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). No Instagram, a página pede também a permissão `instagram_manage_comments` ([capítulo 05](05-permissoes.md)). Não temos prova em produção.
+> **Da documentação.** Fontes: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) e [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). No Instagram, a página pede também a permissão `instagram_manage_comments` ([capítulo 05](05-permissoes.md)).
+
+**O que testamos.** Em dezembro de 2026, com uma Página de teste e um comentário do administrador do app, a resposta privada foi entregue. No Instagram ainda não testamos.
 
 **Como o comentário chega.** Não vem em `messaging[]`, e sim em `changes[]`, e cada canal se assina de um jeito:
 
@@ -188,9 +190,39 @@ No Messenger também dá para responder a um post de visitante, com `post_id` no
 | O que mais vem junto | Posts, curtidas, reações e compartilhamentos | Nada |
 | Edição e remoção | Sim, em `verb` | Não documentadas |
 | Hora do comentário | `created_time` | Não vem. Use o `time` da entrega |
-| Permissão além das de mensagem | Nenhuma, pela página de resposta privada. Se o texto ou o autor não vier, confira `pages_read_user_content`: não testamos | `instagram_manage_comments` |
+| Permissão além das de mensagem | Nenhuma, pela página de resposta privada. No nosso teste, o texto e o autor vieram sem `pages_read_user_content`, mas quem comentou era administrador do app | `instagram_manage_comments` |
 
-> **Da documentação.** Campos lidos em dezembro de 2026: [`feed`](https://developers.facebook.com/docs/graph-api/webhooks/reference/page/), [exemplos do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/examples), [permissões do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields) e [`subscribed_apps`](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). A Meta não publica um exemplo de comentário no `feed`, nem diz como vem o comentário da própria Página, nem quais erros devolve para comentário já respondido ou vencido. Confira os três com a sua Página antes de ir para produção.
+> **Da documentação.** Campos lidos em dezembro de 2026: [`feed`](https://developers.facebook.com/docs/graph-api/webhooks/reference/page/), [exemplos do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/examples), [permissões do Instagram](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields) e [`subscribed_apps`](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). A Meta não publica um exemplo de comentário no `feed`.
+
+**O app precisa estar publicado.** Sem isso, o `feed` não chega, mesmo com as mensagens chegando ([capítulo 02](02-criar-o-app.md)).
+
+O comentário no `feed` veio assim. O da própria Página vem igual, com o ID dela em `from`:
+
+```json
+{
+  "field": "feed",
+  "value": {
+    "item": "comment",
+    "verb": "add",
+    "from": { "id": "PSID", "name": "Maria" },
+    "message": "Quanto custa?",
+    "post_id": "ID_DA_PAGINA_ID_DO_POST",
+    "parent_id": "ID_DA_PAGINA_ID_DO_POST",
+    "comment_id": "ID_DO_POST_ID_DO_COMENTARIO",
+    "created_time": 1700000000
+  }
+}
+```
+
+E a Meta recusou a resposta privada com estes erros. Os códigos `10900` e `10903` estão na [referência](https://developers.facebook.com/docs/graph-api/reference/page/messages/). Os subcódigos vimos só no teste:
+
+| Situação | Código | Motivo no kit |
+|---|---|---|
+| Comentário já respondido | `10900` | `comment_already_replied` |
+| Comentário escrito por uma Página | `10903`, subcódigo `1893062` | `comment_not_repliable` |
+| Comentário que não existe | `100`, subcódigo `1893060` | `comment_not_found` |
+
+Não testamos o comentário com mais de 7 dias.
 
 **O que este kit faz.** No `core`, `parseWebhook` devolve o comentário como evento `comment`, com `own` ligado quando quem escreveu foi a própria Página ou conta. `buildPrivateReply` monta o corpo, só com texto, e `sendPrivateReply` envia.
 
@@ -198,7 +230,7 @@ No servidor de exemplo, o caminho de comentário a conversa é este:
 
 1. `PAGE_COMMENTS=true` assina `feed` nas Páginas do Messenger e pede `instagram_manage_comments` no login do Instagram. Com Configuração (`config_id`), a permissão se marca nela. Quem já estava conectado precisa conectar de novo.
 2. O comentário vai para a tabela `comments`. Edição atualiza o texto e remoção apaga dali o texto e o nome, em qualquer ordem de chegada. O evento original fica na `inbox` até a limpeza (`INBOX_RETENTION_DAYS`), como o das mensagens. O que chegar é gravado mesmo sem `PAGE_COMMENTS`: no Instagram, quem liga é o painel. Nenhuma conversa é criada ainda.
-3. `POST /comments/ID/private-reply`, com `{ "text": "..." }`, põe a resposta na fila. O `ID` é o da tabela. Comentário próprio, removido ou com mais de 7 dias é recusado antes de chamar a Meta, e só cabe uma resposta por comentário. Se ela falhar, dá para tentar de novo. O motivo `unconfirmed` quer dizer que uma tentativa ficou sem resposta e a seguinte foi recusada: a primeira pode ter chegado, então olhe a conversa antes.
+3. `POST /comments/ID/private-reply`, com `{ "text": "..." }`, põe a resposta na fila. O `ID` é o da tabela. Comentário próprio, removido ou com mais de 7 dias é recusado antes de chamar a Meta, e só cabe uma resposta por comentário. Se ela falhar, dá para tentar de novo. O motivo `unconfirmed` quer dizer que houve uma tentativa antes e a seguinte foi recusada. Se a anterior ficou sem resposta, ela pode ter chegado, então olhe a conversa antes.
 4. A Meta responde com o ID da pessoa (`recipient_id`). É aí que nasce a conversa, com o nome que veio no comentário, porque no Instagram o perfil de quem só comentou não pode ser consultado.
 5. A janela de 24 horas continua fechada até a pessoa responder.
 

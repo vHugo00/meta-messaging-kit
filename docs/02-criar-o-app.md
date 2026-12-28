@@ -118,13 +118,14 @@ O servidor ainda pede segredos que não saem do painel: `API_KEY`, `OAUTH_STATE_
 
 ## Modo de desenvolvimento e modo ao vivo
 
-Enquanto o app não está publicado, só quem tem papel no app (administrador, desenvolvedor, testador) consegue autorizar e receber webhooks. Isso tem três efeitos:
+Enquanto o app não está publicado, só quem tem papel no app (administrador, desenvolvedor, testador) consegue autorizar e receber webhooks. Isso tem quatro efeitos:
 
 1. Dá para desenvolver e gravar o vídeo do App Review sem aprovação nenhuma, usando contas com papel no app. Os papéis ficam em `Funções do app`.
 2. **Funcionar com a sua conta não prova nada sobre o cliente.** Administrador do app recebe permissões que um cliente sem papel só recebe com acesso avançado. Vimos isso duas vezes (capítulos 03 e 11).
 3. Algumas leituras falham para quem não é testador. Por exemplo, buscar o nome de quem escreveu no Messenger falhava por permissão quando a pessoa não tinha papel no app.
+4. **Comentário de Página não chega, nem os do administrador.** Vimos em dezembro de 2026, com uma Página de teste: as mensagens chegavam e o campo `feed` não, sem erro nenhum. A assinatura aparecia certa e o botão `Teste` do painel funcionava. Depois de publicar o app, o comentário seguinte chegou em segundos. Os feitos antes não vieram.
 
-Publicar o app (passar para o modo ao vivo) foi o último passo, depois das aprovações. O WhatsApp traz um número de teste no painel, que serve para os primeiros envios.
+Publicar o app (passar para o modo ao vivo) foi o último passo, depois das aprovações. Num app só de teste dá para publicar antes: com Messenger e Instagram e sem portfólio, o painel só exigiu a URL da política de privacidade, e a mesma tela tira o app do ar. Publicar não substitui o acesso avançado. O WhatsApp traz um número de teste no painel, que serve para os primeiros envios.
 
 ## Próximo passo
 

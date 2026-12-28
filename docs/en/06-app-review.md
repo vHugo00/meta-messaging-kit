@@ -305,7 +305,7 @@ The reviewer enters your system with the credentials you provide. Four precautio
 - [ ] No extra permission added to the review.
 - [ ] Only the webhook fields the code handles are subscribed.
 - [ ] Data handling declaration matches the real list of vendors.
-- [ ] The app is still unpublished. Publish after the approvals.
+- [ ] The app is still unpublished. Publish after the approvals. Exception: if the video shows a Page comment, it only arrives once the app is published ([chapter 02](02-create-the-app.md)).
 
 ## Timelines
 

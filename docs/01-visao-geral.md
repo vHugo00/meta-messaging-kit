@@ -75,6 +75,8 @@ O preço é exigir que a conta do Instagram seja profissional e esteja ligada a 
 
 > **Da documentação.** A Meta hoje destaca o Instagram Login, que dispensa a Página. Nós não o avaliamos nem o usamos em produção, e este kit não o cobre. Se o seu público tem Instagram sem Página do Facebook, leia a documentação desse caminho antes de decidir.
 
+**O que o painel diz.** Em dezembro de 2026, na tela do caso de uso do Instagram, o caminho pelo login do Facebook aparece com o aviso de que ainda funciona, mas está obsoleto. O recomendado ali é o "login unificado", que exige portfólio empresarial e é o único que recebe novidades. Não vimos data para o fim do caminho pela Página, que é o deste kit. Confira o aviso no seu painel antes de começar um projeto novo.
+
 ## WhatsApp: onde o número do cliente vai morar
 
 Esta é a decisão que mais custa caro se for tomada tarde.

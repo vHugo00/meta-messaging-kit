@@ -69,14 +69,14 @@ function commentOf(job: Job): string | null {
 }
 
 /**
- * Meta takes one private reply per comment and does not document how it refuses the second. An
- * error nobody knows is not worth repeating, and after a try whose answer was lost it may mean
- * that the first one arrived.
+ * Meta takes one private reply per comment, so an error nobody knows is not worth repeating.
+ * After an earlier try, that error or "already replied" may mean that one arrived.
  */
 function classifyFailure(error: unknown, job: Job): SendFailure {
   const failure = classifySendFailure(error, job.channel)
-  if (commentOf(job) === null || failure.reason !== 'unknown') return failure
-  return { ...failure, action: 'dead', reason: job.attempts > 1 ? 'unconfirmed' : 'unknown' }
+  if (commentOf(job) === null) return failure
+  if (failure.reason !== 'unknown' && failure.reason !== 'comment_already_replied') return failure
+  return { ...failure, action: 'dead', reason: job.attempts > 1 ? 'unconfirmed' : failure.reason }
 }
 
 interface Sent {
