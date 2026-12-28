@@ -4,6 +4,8 @@ Português · [English](en/02-create-the-app.md)
 
 Um app só atende os três canais. O painel fica em `https://developers.facebook.com/apps`.
 
+Para ver o caminho inteiro de cada canal, com as armadilhas de um teste real, leia o passo a passo no blog: [WhatsApp](https://vhugo.com.br/blog/criar-app-meta-whatsapp/), [Instagram](https://vhugo.com.br/blog/criar-app-meta-instagram/) e [Messenger](https://vhugo.com.br/blog/criar-app-meta-messenger/).
+
 ## Antes de criar
 
 Tenha em mãos:

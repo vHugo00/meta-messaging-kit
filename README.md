@@ -49,6 +49,11 @@ The web example, with made up accounts. The line is cut where messages stop:
 Seventeen chapters, written in the first person. They separate what happened in production from
 what only comes from Meta's documentation. Start at [`docs/en/README.md`](docs/en/README.md).
 
+To create the app step by step, with the traps of a real test, read the walkthroughs on my blog (in
+Portuguese): [WhatsApp](https://vhugo.com.br/blog/criar-app-meta-whatsapp/),
+[Instagram](https://vhugo.com.br/blog/criar-app-meta-instagram/) and
+[Messenger](https://vhugo.com.br/blog/criar-app-meta-messenger/).
+
 | No. | Chapter |
 |---|---|
 | 01 | [Overview and which API to choose](docs/en/01-overview.md) |
