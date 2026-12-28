@@ -150,6 +150,9 @@ Os significados de `132001` a `132018` são os da documentação. Tratamos a fai
 | `551` | A pessoa não pode receber mensagens agora | Definitivo para essa mensagem |
 | `2018047` | A Meta não conseguiu baixar a mídia da URL | Conferir se a URL é pública e não expirou |
 | `2018007` | Tipo de mídia não aceito | Converter |
+| `10900` | O comentário já teve a sua resposta privada | Definitivo ([capítulo 12](12-messenger.md)) |
+| `10903` | A Meta não aceita resposta privada a esse comentário, por exemplo o de uma Página | Definitivo |
+| `100`, subcódigo `1893060` | O comentário não existe | Definitivo |
 | `200` | Falta permissão ou função de mensagens na Página | Reconectar com um administrador |
 | "Application does not have the capability" | Chamada no endpoint errado (`/ID_DO_INSTAGRAM/messages`) ou sem acesso avançado | Usar `/me/messages` com o token da Página |
 

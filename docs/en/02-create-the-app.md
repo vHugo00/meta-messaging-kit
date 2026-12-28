@@ -118,13 +118,14 @@ The server also asks for secrets that do not come out of the dashboard: `API_KEY
 
 ## Development mode and live mode
 
-While the app is not published, only people with a role in the app (administrator, developer, tester) can authorize it and receive webhooks. This has three effects:
+While the app is not published, only people with a role in the app (administrator, developer, tester) can authorize it and receive webhooks. This has four effects:
 
 1. You can develop and record the App Review video without any approval, using accounts that have a role in the app. The roles are in `App roles`.
 2. **Working with your account proves nothing about the customer.** An app administrator receives permissions that a customer without a role only receives with advanced access. We saw this twice (chapters 03 and 11).
 3. Some reads fail for people who are not testers. For example, fetching the name of whoever wrote on Messenger failed for lack of permission when the person had no role in the app.
+4. **Page comments do not arrive, not even the administrator's.** We saw it in December 2026, with a test Page: messages arrived and the `feed` field did not, with no error at all. The subscription looked right and the dashboard's `Test` button worked. After publishing the app, the next comment arrived in seconds. The earlier ones never came.
 
-Publishing the app (switching to live mode) was the last step, after the approvals. WhatsApp comes with a test number in the dashboard, which is good for the first sends.
+Publishing the app (switching to live mode) was the last step, after the approvals. An app that is only for testing can be published earlier: with Messenger and Instagram and no portfolio, the dashboard only required the privacy policy URL, and the same screen takes the app down. Publishing does not replace advanced access. WhatsApp comes with a test number in the dashboard, which is good for the first sends.
 
 ## Next step
 

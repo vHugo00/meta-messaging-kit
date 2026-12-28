@@ -75,6 +75,8 @@ The price is requiring the Instagram account to be professional and linked to a 
 
 > **From the documentation.** Meta now highlights Instagram Login, which does not need the Page. We have not evaluated it or used it in production, and this kit does not cover it. If your audience has Instagram without a Facebook Page, read the documentation for that path before deciding.
 
+**What the dashboard says.** In December 2026, on the screen of the Instagram use case, the path through the Facebook login shows a notice that it still works but is obsolete. The recommended one there is the "unified login", which requires a business portfolio and is the only one getting new features. We saw no end date for the path through the Page, which is the one in this kit. Check the notice in your dashboard before starting a new project.
+
 ## WhatsApp: where the customer's number will live
 
 This is the decision that costs the most if it is made late.

@@ -411,6 +411,22 @@ describe.skipIf(databaseUrl === null)('Page login for Instagram and Messenger', 
       }
     })
 
+    it('leaves portfolios out of the login only when told to', async () => {
+      const scopes = async () => {
+        const body = { channel: 'messenger' }
+        const { url } = (await h.api('POST', '/connections/pages/login', body)).json()
+        return new URL(url).searchParams.get('scope')?.split(',')
+      }
+      expect(await scopes()).toContain('business_management')
+      h.ctx.env.PAGE_PORTFOLIOS = false
+      try {
+        expect(await scopes()).not.toContain('business_management')
+        expect(await scopes()).toContain('pages_messaging')
+      } finally {
+        h.ctx.env.PAGE_PORTFOLIOS = true
+      }
+    })
+
     it('keeps the selection for another try when Meta refuses one of the Pages', async () => {
       h.graph.on('POST', `${OTHER_PAGE}/subscribed_apps`, () => graphError(200))
       const id = await selectionFor('messenger')

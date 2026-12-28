@@ -46,7 +46,9 @@ export async function pageRoutes(app: FastifyInstance, ctx: AppContext): Promise
       redirectUri: redirectUri(ctx),
       state: created.state,
       configId: ctx.env.META_PAGES_LOGIN_CONFIG_ID,
-      scopes: [...scopes, ...forComments],
+      scopes: [...scopes, ...forComments].filter(
+        (scope) => ctx.env.PAGE_PORTFOLIOS || scope !== 'business_management',
+      ),
       version: ctx.env.META_GRAPH_VERSION,
     })
     return { url }

@@ -236,16 +236,30 @@ describe.skipIf(databaseUrl === null)('comments', () => {
       await receive('messenger')
     })
 
-    it('does not insist on an unknown refusal after an answer that was lost', async () => {
+    it.each([
+      ['an unknown refusal', 987654],
+      ['a comment already replied', 10900],
+    ])('leaves %s after a lost answer as unconfirmed', async (_, code) => {
       let calls = 0
       h.graph.on('POST', SEND_PATH, () => {
         calls += 1
-        return calls === 1 ? graphError(2, { is_transient: true }, 500) : graphError(987654)
+        return calls === 1 ? graphError(2, { is_transient: true }, 500) : graphError(code)
       })
       const { id } = (await reply()).json()
       await outbox()
       expect(calls).toBe(2)
       expect(await status(id)).toMatchObject({ status: 'failed', errorReason: 'unconfirmed' })
+    })
+
+    it('says when someone else already answered the comment', async () => {
+      h.graph.on('POST', SEND_PATH, () => graphError(10900))
+      const { id } = (await reply()).json()
+      await outbox()
+      expect(h.graph.callsTo(SEND_PATH)).toHaveLength(1)
+      expect(await status(id)).toMatchObject({
+        status: 'failed',
+        errorReason: 'comment_already_replied',
+      })
     })
 
     it('does not answer a comment removed while the reply waited', async () => {

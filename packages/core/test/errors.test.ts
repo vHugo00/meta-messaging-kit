@@ -60,6 +60,17 @@ describe('classifyMetaError', () => {
     expect(classifyMetaError({ code })).toMatchObject({ reason, action })
   })
 
+  it.each([
+    [{ code: 10900 }, 'comment_already_replied'],
+    [{ code: 10903, subcode: 1893062 }, 'comment_not_repliable'],
+    [{ code: 100, subcode: 1893060 }, 'comment_not_found'],
+  ])('knows why a private reply was refused: %o', (error, reason) => {
+    expect(classifyMetaError(error, { channel: 'messenger', operation: 'send' })).toMatchObject({
+      reason,
+      action: 'fail',
+    })
+  })
+
   it('treats the template errors as a range, not single codes', () => {
     // 132016 is a template disabled for good: retrying it never works.
     for (const code of [132000, 132001, 132007, 132012, 132015, 132016, 132018]) {

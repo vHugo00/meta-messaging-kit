@@ -26,6 +26,11 @@ minor version may change the public API.
 - Server: all of this needs the migration `003_pages_parity.sql`. Stop the old version before
   running it, because it cannot queue messages in the new schema.
 - Web: asks whether the number stays on the phone, and shows how the import is going.
+- Core: `classifyMetaError` knows three refusals of a private reply: `comment_already_replied`,
+  `comment_not_repliable` and `comment_not_found`. The first two used to be `unknown`, which retries.
+- Server: `PAGE_PORTFOLIOS=false` leaves `business_management` out of the Page login, for a test
+  Page outside any portfolio.
+- Docs: comments of a Page only arrive once the app is published, seen with a real Page.
 
 ### Changed
 

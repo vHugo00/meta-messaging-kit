@@ -305,7 +305,7 @@ O revisor entra no seu sistema com as credenciais que você informa. Quatro cuid
 - [ ] Nenhuma permissão extra adicionada à análise.
 - [ ] Campos de webhook assinados só os que o código trata.
 - [ ] Declaração de tratamento de dados igual à lista real de fornecedores.
-- [ ] O app continua não publicado. Publique depois das aprovações.
+- [ ] O app continua não publicado. Publique depois das aprovações. Exceção: se o vídeo mostra comentário de Página, ele só chega com o app publicado ([capítulo 02](02-criar-o-app.md)).
 
 ## Prazos
 

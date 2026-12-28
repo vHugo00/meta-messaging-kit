@@ -177,7 +177,9 @@ Someone who comments on a post can receive a private message, even if they have 
 
 On Messenger you can also reply to a visitor post, with `post_id` in place of `comment_id`.
 
-> **From the documentation.** Sources: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) and [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). On Instagram, the page also asks for the `instagram_manage_comments` permission ([chapter 05](05-permissions.md)). We have no proof in production.
+> **From the documentation.** Sources: [Messenger](https://developers.facebook.com/docs/messenger-platform/discovery/private-replies) and [Instagram](https://developers.facebook.com/docs/messenger-platform/instagram/features/private-replies). On Instagram, the page also asks for the `instagram_manage_comments` permission ([chapter 05](05-permissions.md)).
+
+**What we tested.** In December 2026, with a test Page and a comment from the app administrator, the private reply was delivered. We have not tested Instagram yet.
 
 **How the comment arrives.** It does not come in `messaging[]` but in `changes[]`, and each channel is subscribed in its own way:
 
@@ -188,9 +190,39 @@ On Messenger you can also reply to a visitor post, with `post_id` in place of `c
 | What else comes along | Posts, likes, reactions and shares | Nothing |
 | Edit and removal | Yes, in `verb` | Not documented |
 | Time of the comment | `created_time` | Does not come. Use the delivery's `time` |
-| Permission beyond the messaging ones | None, according to the private reply page. If the text or the author does not come, check `pages_read_user_content`: we did not test it | `instagram_manage_comments` |
+| Permission beyond the messaging ones | None, according to the private reply page. In our test the text and the author came without `pages_read_user_content`, but the person commenting was an app administrator | `instagram_manage_comments` |
 
-> **From the documentation.** Fields read in December 2026: [`feed`](https://developers.facebook.com/docs/graph-api/webhooks/reference/page/), [Instagram examples](https://developers.facebook.com/documentation/instagram-platform/webhooks/examples), [Instagram permissions](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields) and [`subscribed_apps`](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). Meta does not publish an example of a comment in `feed`, nor does it say how the Page's own comment comes, nor which errors it returns for a comment already replied to or expired. Check all three with your own Page before going to production.
+> **From the documentation.** Fields read in December 2026: [`feed`](https://developers.facebook.com/docs/graph-api/webhooks/reference/page/), [Instagram examples](https://developers.facebook.com/documentation/instagram-platform/webhooks/examples), [Instagram permissions](https://developers.facebook.com/documentation/instagram-platform/webhooks/fields) and [`subscribed_apps`](https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/). Meta does not publish an example of a comment in `feed`.
+
+**The app has to be published.** Without that `feed` does not arrive, even while messages do ([chapter 02](02-create-the-app.md)).
+
+The comment in `feed` came like this. The Page's own comes the same way, with its ID in `from`:
+
+```json
+{
+  "field": "feed",
+  "value": {
+    "item": "comment",
+    "verb": "add",
+    "from": { "id": "PSID", "name": "Maria" },
+    "message": "How much is it?",
+    "post_id": "PAGE_ID_POST_ID",
+    "parent_id": "PAGE_ID_POST_ID",
+    "comment_id": "POST_ID_COMMENT_ID",
+    "created_time": 1700000000
+  }
+}
+```
+
+And Meta refused the private reply with these errors. Codes `10900` and `10903` are in the [reference](https://developers.facebook.com/docs/graph-api/reference/page/messages/). The subcodes we only saw in the test:
+
+| Situation | Code | Reason in the kit |
+|---|---|---|
+| Comment already replied to | `10900` | `comment_already_replied` |
+| Comment written by a Page | `10903`, subcode `1893062` | `comment_not_repliable` |
+| Comment that does not exist | `100`, subcode `1893060` | `comment_not_found` |
+
+We did not test a comment more than 7 days old.
 
 **What this kit does.** In `core`, `parseWebhook` returns the comment as a `comment` event, with `own` on when the author was the Page or account itself. `buildPrivateReply` builds the body, text only, and `sendPrivateReply` sends it.
 

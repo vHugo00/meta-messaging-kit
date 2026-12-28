@@ -56,6 +56,8 @@ What to take from this:
 - Test the connection with a Page in a portfolio, and with an account that is not an app administrator, before considering the flow ready.
 - `{"data":[]}` with HTTP 200 does not mean "the person has no Page". Chapter 11 shows how to tell the cases apart.
 
+**To test with a Page outside any portfolio.** With `business_management` in the request, the login screen makes the person choose at least one business. Without it, the question goes away and the Page connects normally (December 2026). In the example server, `PAGE_PORTFOLIOS=false` leaves the permission out of the login. Keep it on for customers, for the reason above.
+
 ## What not to request
 
 Do not add to the review anything the product does not use. Each extra permission asks for a video and a justification, and increases the chance of rejection.

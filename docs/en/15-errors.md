@@ -150,6 +150,9 @@ The meanings of `132001` through `132018` are the ones in the documentation. We 
 | `551` | The person cannot receive messages right now | Final for that message |
 | `2018047` | Meta could not download the media from the URL | Check that the URL is public and has not expired |
 | `2018007` | Media type not accepted | Convert |
+| `10900` | The comment already got its private reply | Final ([chapter 12](12-messenger.md)) |
+| `10903` | Meta takes no private reply to this comment, for example one from a Page | Final |
+| `100`, subcode `1893060` | The comment does not exist | Final |
 | `200` | Missing permission or missing messaging role on the Page | Reconnect with an admin |
 | "Application does not have the capability" | Call to the wrong endpoint (`/INSTAGRAM_ID/messages`) or without advanced access | Use `/me/messages` with the Page token |
 
