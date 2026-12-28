@@ -12,7 +12,7 @@ Token é o que mais derruba integração em silêncio. Ele vence, é revogado, e
 | De usuário, longo | Troca do curto | Cerca de 60 dias | Listar Páginas e gerar tokens de Página |
 | De Página | `GET /me/accounts`, com o token longo | Na prática não vence, enquanto a pessoa mantiver o acesso | Messenger e Instagram |
 | De negócio, do Embedded Signup | Troca do código do cadastro | Sem vencimento por padrão, ou 60 dias se a Configuração pedir | WhatsApp do cliente |
-| De usuário de sistema | Criado no portfólio empresarial | Sem vencimento | Os seus próprios ativos |
+| De usuário de sistema | Criado no portfólio empresarial | Sem vencimento, ou 60 dias (o que o painel recomenda) | Os seus próprios ativos |
 | Do app | `SEU_APP_ID\|SEU_APP_SECRET` | Não vence | `debug_token`, assinaturas do app |
 
 As validades são as que observamos. A Meta não garante nenhuma delas.
@@ -108,13 +108,15 @@ No kit, `190` ou `102` num envio marca a mensagem como falha e a conexão como `
 
 ## Usuário de sistema
 
-Usuário de sistema é um usuário que não é pessoa, criado dentro do portfólio empresarial. O token dele não vence e não depende da senha de ninguém.
+Usuário de sistema é um usuário que não é pessoa, criado dentro do portfólio empresarial. O token dele não depende da senha de ninguém, e a validade é escolhida na hora de gerar: 60 dias, que o painel recomenda, ou sem vencimento.
 
 Serve para os **seus** ativos: a sua WABA de teste, a sua Página, as suas rotinas internas.
 
 O que ele **não** faz: alcançar a WABA de um cliente conectada pelo Embedded Signup. Para isso só o token daquela conexão. Passamos um tempo tentando usar um token único para tudo, e não funciona nem deve.
 
 Lembre do erro do [capítulo 10](10-whatsapp-templates-e-precos.md): se uma chamada com token de usuário de sistema responde que falta permissão na WABA, confira se a WABA está nos ativos atribuídos a ele.
+
+No painel de dezembro de 2026 há dois tipos de ativo para isso, `Contas do WhatsApp` e `Contas de mensagens`, e atribuir um não atribui o outro. Num teste com o número de teste, só com o primeiro o token lia o número, mas listar modelos e assinar o app na conta respondiam `100`, e o envio, `10` (`Viewer cannot access the provided Paid Message Account`). Atribua os dois.
 
 ## Guardar
 

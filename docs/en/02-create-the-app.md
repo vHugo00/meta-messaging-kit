@@ -125,7 +125,7 @@ While the app is not published, only people with a role in the app (administrato
 3. Some reads fail for people who are not testers. For example, fetching the name of whoever wrote on Messenger failed for lack of permission when the person had no role in the app.
 4. **Page comments do not arrive, not even the administrator's.** We saw it in December 2026, with a test Page: messages arrived and the `feed` field did not, with no error at all. The subscription looked right and the dashboard's `Test` button worked. After publishing the app, the next comment arrived in seconds. The earlier ones never came.
 
-Publishing the app (switching to live mode) was the last step, after the approvals. An app that is only for testing can be published earlier: with Messenger and Instagram and no portfolio, the dashboard only required the privacy policy URL, and the same screen takes the app down. Publishing does not replace advanced access. WhatsApp comes with a test number in the dashboard, which is good for the first sends.
+Publishing the app (switching to live mode) was the last step, after the approvals. An app that is only for testing can be published earlier: with Messenger and Instagram and no portfolio, the dashboard only required the privacy policy URL, and the same screen takes the app down. Publishing does not replace advanced access. WhatsApp comes with a test number in the dashboard, which is good for checking the API call and the webhook. In a December 2026 test with that number, which is a US one, a send to a Brazilian phone was accepted by the API and failed in the webhook with `130497` ([chapter 15](15-errors.md)), a reply inside the 24 hour window included. Receiving worked.
 
 ## Next step
 

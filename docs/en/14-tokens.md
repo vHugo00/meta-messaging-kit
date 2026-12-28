@@ -12,7 +12,7 @@ Tokens are what most often breaks an integration in silence. A token expires, ge
 | User, long-lived | Exchange of the short-lived one | About 60 days | Listing Pages and generating Page tokens |
 | Page | `GET /me/accounts`, with the long-lived token | In practice it does not expire, as long as the person keeps their access | Messenger and Instagram |
 | Business, from Embedded Signup | Exchange of the signup code | No expiry by default, or 60 days if the Configuration asks for it | The customer's WhatsApp |
-| System user | Created in the business portfolio | No expiry | Your own assets |
+| System user | Created in the business portfolio | No expiry, or 60 days (what the dashboard recommends) | Your own assets |
 | App | `YOUR_APP_ID\|YOUR_APP_SECRET` | Does not expire | `debug_token`, app subscriptions |
 
 The validities are the ones we observed. Meta guarantees none of them.
@@ -108,13 +108,15 @@ In the kit, `190` or `102` on a send marks the message as failed and the connect
 
 ## System user
 
-A system user is a user that is not a person, created inside the business portfolio. Its token does not expire and does not depend on anyone's password.
+A system user is a user that is not a person, created inside the business portfolio. Its token does not depend on anyone's password, and you choose its validity when you generate it: 60 days, which the dashboard recommends, or no expiry.
 
 It is for **your own** assets: your test WABA, your Page, your internal routines.
 
 What it does **not** do: reach the WABA of a customer connected through Embedded Signup. For that, only that connection's token works. We spent some time trying to use a single token for everything, and it does not work, nor should it.
 
 Remember the error from [chapter 10](10-whatsapp-templates-and-pricing.md): if a call with a system user token answers that a permission is missing on the WABA, check whether the WABA is among the assets assigned to it.
+
+The December 2026 dashboard has two kinds of asset for this, `WhatsApp accounts` and `Messaging accounts` (we saw it in Portuguese: `Contas do WhatsApp` and `Contas de mensagens`), and assigning one does not assign the other. In a test with the test number, with only the first the token could read the number, but listing templates and subscribing the app to the account answered `100`, and sending answered `10` (`Viewer cannot access the provided Paid Message Account`). Assign both.
 
 ## Store
 
