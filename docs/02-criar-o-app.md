@@ -4,6 +4,8 @@ Português · [English](en/02-create-the-app.md)
 
 Um app só atende os três canais. O painel fica em `https://developers.facebook.com/apps`.
 
+Para ver o caminho inteiro de Messenger e Instagram numa página só, com as armadilhas de um teste real, leia o [passo a passo no blog](https://vhugo.com.br/blog/criar-app-meta-messenger-instagram/).
+
 ## Antes de criar
 
 Tenha em mãos:

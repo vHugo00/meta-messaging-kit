@@ -4,6 +4,8 @@
 
 A single app serves all three channels. The dashboard is at `https://developers.facebook.com/apps`.
 
+For the whole path of Messenger and Instagram on one page, with the traps of a real test, read the [walkthrough on my blog](https://vhugo.com.br/blog/criar-app-meta-messenger-instagram/) (in Portuguese).
+
 ## Before you create it
 
 Have these at hand:

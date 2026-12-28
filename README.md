@@ -49,6 +49,9 @@ The web example, with made up accounts. The line is cut where messages stop:
 Seventeen chapters, written in the first person. They separate what happened in production from
 what only comes from Meta's documentation. Start at [`docs/en/README.md`](docs/en/README.md).
 
+For the whole path of Messenger and Instagram on one page, with the traps of a real test, read the
+[walkthrough on my blog](https://vhugo.com.br/blog/criar-app-meta-messenger-instagram/) (in Portuguese).
+
 | No. | Chapter |
 |---|---|
 | 01 | [Overview and which API to choose](docs/en/01-overview.md) |
