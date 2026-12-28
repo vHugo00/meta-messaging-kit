@@ -125,7 +125,7 @@ Enquanto o app não está publicado, só quem tem papel no app (administrador, d
 3. Algumas leituras falham para quem não é testador. Por exemplo, buscar o nome de quem escreveu no Messenger falhava por permissão quando a pessoa não tinha papel no app.
 4. **Comentário de Página não chega, nem os do administrador.** Vimos em dezembro de 2026, com uma Página de teste: as mensagens chegavam e o campo `feed` não, sem erro nenhum. A assinatura aparecia certa e o botão `Teste` do painel funcionava. Depois de publicar o app, o comentário seguinte chegou em segundos. Os feitos antes não vieram.
 
-Publicar o app (passar para o modo ao vivo) foi o último passo, depois das aprovações. Num app só de teste dá para publicar antes: com Messenger e Instagram e sem portfólio, o painel só exigiu a URL da política de privacidade, e a mesma tela tira o app do ar. Publicar não substitui o acesso avançado. O WhatsApp traz um número de teste no painel, que serve para os primeiros envios.
+Publicar o app (passar para o modo ao vivo) foi o último passo, depois das aprovações. Num app só de teste dá para publicar antes: com Messenger e Instagram e sem portfólio, o painel só exigiu a URL da política de privacidade, e a mesma tela tira o app do ar. Publicar não substitui o acesso avançado. O WhatsApp traz um número de teste no painel, que serve para validar a chamada à API e o webhook. Em um teste de dezembro de 2026 com esse número, que é dos Estados Unidos, o envio para um celular brasileiro foi aceito pela API e falhou no webhook com `130497` ([capítulo 15](15-erros.md)), inclusive a resposta dentro da janela de 24 horas. O recebimento funcionou.
 
 ## Próximo passo
 

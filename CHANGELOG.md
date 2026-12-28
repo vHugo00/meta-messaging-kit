@@ -3,6 +3,16 @@
 Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a
 minor version may change the public API.
 
+## Unreleased
+
+Tried with Meta's WhatsApp test number on 2026-12-28, with the published core 0.3.0: webhook
+verification and signature, an inbound message, a send (accepted by the API and refused in the
+webhook with `130497` for a Brazilian phone) and a system user token.
+
+### Changed
+
+- Docs: what the WhatsApp test number can show, and the two kinds of asset a system user needs.
+
 ## 0.3.0 (2026-12-28)
 
 Tried with a real Meta app on 2026-12-28: Messenger (receiving, sending, comments, the private
