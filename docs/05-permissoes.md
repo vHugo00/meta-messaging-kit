@@ -56,7 +56,7 @@ O que tirar disso:
 - Teste a conexão com uma Página de portfólio, e com uma conta que não é administradora do app, antes de considerar o fluxo pronto.
 - `{"data":[]}` com HTTP 200 não é "a pessoa não tem Página". O capítulo 11 mostra como diferenciar os casos.
 
-**Para testar com uma Página fora de portfólio.** Com `business_management` no pedido, a tela de login obriga a pessoa a escolher ao menos uma empresa. Sem ela, a pergunta some e a Página conecta normalmente (dezembro de 2026). No servidor de exemplo, `PAGE_PORTFOLIOS=false` tira a permissão do login. Deixe ligado para clientes, pelo motivo acima.
+**Para testar com uma Página fora de portfólio.** Com `business_management` no pedido, a tela de login obriga a pessoa a escolher ao menos uma empresa. Sem ela, a pergunta some e a Página conecta normalmente (dezembro de 2026). No servidor de exemplo, `PAGE_PORTFOLIOS=false` tira a permissão do login. Deixe ligado para clientes, pelo motivo acima. Com `META_PAGES_LOGIN_CONFIG_ID` a variável não faz efeito: quem decide é a Configuração, então desmarque a permissão nela.
 
 ## O que não pedir
 

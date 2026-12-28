@@ -56,7 +56,7 @@ What to take from this:
 - Test the connection with a Page in a portfolio, and with an account that is not an app administrator, before considering the flow ready.
 - `{"data":[]}` with HTTP 200 does not mean "the person has no Page". Chapter 11 shows how to tell the cases apart.
 
-**To test with a Page outside any portfolio.** With `business_management` in the request, the login screen makes the person choose at least one business. Without it, the question goes away and the Page connects normally (December 2026). In the example server, `PAGE_PORTFOLIOS=false` leaves the permission out of the login. Keep it on for customers, for the reason above.
+**To test with a Page outside any portfolio.** With `business_management` in the request, the login screen makes the person choose at least one business. Without it, the question goes away and the Page connects normally (December 2026). In the example server, `PAGE_PORTFOLIOS=false` leaves the permission out of the login. Keep it on for customers, for the reason above. With `META_PAGES_LOGIN_CONFIG_ID` the variable has no effect: the Configuration decides, so remove the permission there.
 
 ## What not to request
 

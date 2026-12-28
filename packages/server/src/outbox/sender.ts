@@ -70,7 +70,7 @@ function commentOf(job: Job): string | null {
 
 /**
  * Meta takes one private reply per comment, so an error nobody knows is not worth repeating.
- * After a try whose answer was lost, that error or "already replied" may mean the first arrived.
+ * After an earlier try, that error or "already replied" may mean that one arrived.
  */
 function classifyFailure(error: unknown, job: Job): SendFailure {
   const failure = classifySendFailure(error, job.channel)
