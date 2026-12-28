@@ -141,6 +141,8 @@ No ativo: `POST /ID_DA_PAGINA/subscribed_apps` com a lista em `subscribed_fields
 
 No painel: `Instagram` › `Webhooks`.
 
+Em app criado por casos de uso, visto em dezembro de 2026, o webhook do login do Facebook fica em `Casos de uso` › `Messenger` › `Configurações do Instagram`. Se a lista de campos não abrir, assine pela API, com o token do app: `POST /SEU_APP_ID/subscriptions` com `object=instagram`, `callback_url`, `verify_token` e `fields`. A Meta chama o endereço na hora, então o servidor precisa estar no ar.
+
 No ativo: o mesmo `POST /ID_DA_PAGINA/subscribed_apps`, na Página ligada à conta.
 
 | Campo em `subscribed_fields` da Página | O que traz |
