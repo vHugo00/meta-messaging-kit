@@ -141,6 +141,8 @@ On the asset: `POST /PAGE_ID/subscribed_apps` with the list in `subscribed_field
 
 In the dashboard: `Instagram` › `Webhooks`.
 
+In an app built from use cases, seen in December 2026, the webhook of the Facebook Login path is under `Use cases` › `Messenger` › `Instagram settings`. If the list of fields does not open, subscribe through the API, with the app token: `POST /YOUR_APP_ID/subscriptions` with `object=instagram`, `callback_url`, `verify_token` and `fields`. Meta calls the address right away, so the server has to be up.
+
 On the asset: the same `POST /PAGE_ID/subscribed_apps`, on the Page linked to the account.
 
 | Field in the Page's `subscribed_fields` | What it carries |

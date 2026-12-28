@@ -3,7 +3,12 @@
 Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a
 minor version may change the public API.
 
-## Unreleased
+## 0.3.0 (2026-12-28)
+
+Tried with a real Meta app on 2026-12-28: Messenger (receiving, sending, comments, the private
+reply and disconnecting) and Instagram through a Page (login, connecting, upload and
+disconnecting). Not tried with Meta: edited messages, numbers kept in the WhatsApp Business app
+(coexistence), and receiving from or sending to a person on Instagram.
 
 ### Added
 
@@ -31,6 +36,8 @@ minor version may change the public API.
 - Server: `PAGE_PORTFOLIOS=false` leaves `business_management` out of the Page login, for a test
   Page outside any portfolio. No effect with `META_PAGES_LOGIN_CONFIG_ID`.
 - Docs: comments of a Page only arrive once the app is published, seen with a real Page.
+- Docs: where the Instagram webhook lives in a dashboard built from use cases, and that comments
+  need `instagram_manage_comments` added to the app.
 
 ### Changed
 
